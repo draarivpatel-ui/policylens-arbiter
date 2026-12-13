@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="PolicyLens is a local deterministic clause auditor for hackathon rules, terms of service, and student agreements.">
+  <title>PolicyLens - Clause Auditor</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./src/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" id="skipLink" href="#main">Skip to workspace</a>
+  <div class="app-shell">
+    <header class="topbar" aria-label="Application">
+      <div class="brand-lockup">
+        <svg class="brand-mark" viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M10 8h21l7 7v25H10z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M31 8v8h7" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="22" cy="25" r="6" fill="none" stroke="currentColor" stroke-width="3"/>
+          <path d="m27 30 6 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+          <path d="M16 15h9M16 35h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+        </svg>
+        <span class="brand-name">PolicyLens</span>
+      </div>
+      <div class="topbar-actions">
+        <span class="local-badge"><span class="local-dot" aria-hidden="true"></span>Local analysis</span>
+        <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="sun-core" cx="12" cy="12" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+            <path class="sun-rays" d="M12 2.8v2.4M12 18.8v2.4M4.2 4.2l1.7 1.7M18.1 18.1l1.7 1.7M2.8 12h2.4M18.8 12h2.4M4.2 19.8l1.7-1.7M18.1 5.9l1.7-1.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <path class="moon-shape" d="M15.8 3.7a8.4 8.4 0 1 0 4.5 13.4A7 7 0 0 1 15.8 3.7Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+          <span id="themeToggleText">Dark</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="title-row" aria-labelledby="appTitle">
+        <h1 id="appTitle">Clause audit</h1>
+        <div class="mode-tabs" role="tablist" aria-label="Audit mode">
+          <button id="auditTab" type="button" role="tab" aria-selected="true" tabindex="0" aria-controls="auditPanel" data-mode="audit">Audit</button>
+          <button id="compareTab" type="button" role="tab" aria-selected="false" tabindex="-1" aria-controls="comparePanel" data-mode="compare">Compare</button>
+        </div>
+      </section>
+
+      <div class="workspace-grid">
+        <section class="input-panel" aria-labelledby="inputTitle">
+          <div class="panel-title-row">
+            <h2 id="inputTitle">Document intake</h2>
+            <span class="word-count" id="wordCount">0 words</span>
+          </div>
+
+          <div class="preset-block" id="presetBlock" aria-labelledby="presetTitle">
+            <h3 id="presetTitle">Built-in presets</h3>
+            <div class="preset-grid" id="presetGrid"></div>
+          </div>
+
+          <div class="field-block" id="auditInputBlock">
+            <label for="documentInput">Paste rules, terms, or contract text</label>
+            <textarea id="documentInput" spellcheck="false" autocomplete="off" rows="15" aria-describedby="inputNote" placeholder="Paste the document here. Numbered sections, bullets, headings, and plain paragraphs are parsed locally."></textarea>
+          </div>
+
+          <div class="compare-inputs" id="compareInputs" hidden>
+            <div class="field-block">
+              <label for="beforeInput">Before version</label>
+              <textarea id="beforeInput" spellcheck="false" autocomplete="off" rows="10" placeholder="Paste the earlier version here."></textarea>
+            </div>
+            <div class="field-block">
+              <label for="afterInput">After version</label>
+              <textarea id="afterInput" spellcheck="false" autocomplete="off" rows="10" placeholder="Paste the revised version here."></textarea>
+            </div>
+            <div class="compare-preset-row" role="group" aria-label="Load compare presets">
+              <label for="beforePreset">Before preset</label>
+              <select id="beforePreset"></select>
+              <label for="afterPreset">After preset</label>
+              <select id="afterPreset"></select>
+              <button type="button" class="secondary-button" id="loadComparePresets">Load pair</button>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button type="button" class="primary-button" id="analyzeButton">Run audit</button>
+            <button type="button" class="secondary-button" id="sampleButton">Reload sample</button>
+            <button type="button" class="quiet-button" id="clearButton">Clear</button>
+          </div>
+          <p class="input-note" id="inputNote">Text stays in this browser. No network call, account, API key, or remote model is used.</p>
+        </section>
+
+        <section class="results-panel" id="auditPanel" role="tabpanel" tabindex="0" aria-labelledby="auditTab">
+          <div class="empty-state" id="emptyState">
+            <svg viewBox="0 0 96 96" aria-hidden="true">
+              <path d="M22 12h39l13 13v59H22z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+              <path d="M61 12v14h13" fill="none" stroke="currentColor" stroke-width="4"/>
+              <circle cx="43" cy="50" r="12" fill="none" stroke="currentColor" stroke-width="4"/>
+              <path d="m52 59 13 13" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <h2>Paste a document to begin</h2>
+            <p>The audit view will show eligibility, risk score, clause evidence, category filters, and exportable findings.</p>
+          </div>
+
+          <div class="audit-results" id="auditResults" hidden>
+            <section class="decision-strip" aria-label="Audit summary">
+              <div class="verdict-panel" id="verdictPanel">
+                <span class="panel-label">Eligibility verdict</span>
+                <strong id="verdictText">REVIEW NEEDED</strong>
+                <p id="verdictReason"></p>
+              </div>
+              <div class="score-panel" aria-labelledby="scoreTitle">
+                <div class="score-copy">
+                  <span class="panel-label" id="scoreTitle">Risk score</span>
+                  <strong><span id="riskScore">0</span><span class="score-unit">/100</span></strong>
+                  <span class="risk-band" id="riskBand">low</span>
+                </div>
+                <div class="score-meter" aria-hidden="true"><span id="scoreMeterFill"></span></div>
+              </div>
+              <div class="export-panel" role="group" aria-label="Export audit">
+                <button type="button" class="secondary-button" id="exportJson">Export JSON</button>
+                <button type="button" class="secondary-button" id="exportMarkdown">Export Markdown</button>
+              </div>
+            </section>
+
+            <div class="analysis-grid">
+              <section class="radar-panel" aria-labelledby="radarTitle">
+                <h2 id="radarTitle">Risk radar</h2>
+                <div id="radarChart" class="radar-chart" role="img" aria-label="Radar chart of risk by category"></div>
+              </section>
+              <section class="severity-panel" aria-labelledby="severityTitle">
+                <h2 id="severityTitle">Severity breakdown</h2>
+                <div id="severityBars" class="severity-bars"></div>
+              </section>
+            </div>
+
+            <section class="evidence-section" aria-labelledby="evidenceTitle">
+              <div class="evidence-heading">
+                <h2 id="evidenceTitle">Clause evidence</h2>
+                <div class="filter-chips" id="filterChips" role="group" aria-label="Filter findings by category"></div>
+              </div>
+              <div class="evidence-grid">
+                <section class="findings-column" aria-labelledby="findingsTitle">
+                  <h3 id="findingsTitle">Risk cards</h3>
+                  <div class="findings-list" id="findingsList"></div>
+                </section>
+                <section class="clauses-column" aria-labelledby="clausesTitle">
+                  <h3 id="clausesTitle">Numbered clauses</h3>
+                  <div class="clause-list" id="clauseList"></div>
+                </section>
+                <aside class="inspector-panel" aria-labelledby="inspectorTitle">
+                  <h3 id="inspectorTitle">Inspection</h3>
+                  <div id="inspectorBody" class="inspector-body"></div>
+                </aside>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <section class="results-panel compare-panel" id="comparePanel" role="tabpanel" tabindex="0" aria-labelledby="compareTab" hidden>
+          <div class="empty-state" id="diffEmptyState">
+            <svg viewBox="0 0 96 96" aria-hidden="true">
+              <path d="M18 20h25v56H18zM53 20h25v56H53z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+              <path d="m44 48 8-8M44 48l8 8M44 48h16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <h2>Compare two versions</h2>
+            <p>Added, removed, and changed clauses will appear side by side with their risk movement.</p>
+          </div>
+
+          <div class="diff-results" id="diffResults" hidden>
+            <section class="diff-summary" aria-label="Diff summary" id="diffSummary"></section>
+            <section class="risk-delta-panel" aria-labelledby="riskDeltaTitle">
+              <h2 id="riskDeltaTitle">Risk movement</h2>
+              <div class="risk-delta-grid" id="riskDeltaGrid"></div>
+            </section>
+            <section class="diff-table-section" aria-labelledby="diffTableTitle">
+              <h2 id="diffTableTitle">Side-by-side clauses</h2>
+              <div class="diff-table-header" aria-hidden="true">
+                <span>Before</span>
+                <span>After</span>
+              </div>
+              <div class="diff-list" id="diffList"></div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <p><strong>Educational analysis tool, not legal advice.</strong> PolicyLens uses deterministic local pattern matching and can miss context, exceptions, and updated terms.</p>
+      <p>Built with AI assistance. The rules engine is inspectable in <code>src/analyzer.js</code>, and document text never leaves the browser.</p>
+    </footer>
+  </div>
+  <div class="sr-only" aria-live="polite" id="liveStatus"></div>
+</body>
+</html>

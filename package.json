@@ -1,0 +1,17 @@
+{
+  "name": "policylens-arbiter",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Zero-dependency offline-first clause auditor for hackathon rules, terms, and student contracts.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "policy",
+    "hackathon",
+    "offline-first",
+    "deterministic"
+  ],
+  "license": "UNLICENSED"
+}
