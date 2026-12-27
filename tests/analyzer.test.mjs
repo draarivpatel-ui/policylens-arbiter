@@ -425,12 +425,18 @@ test('clear teen solo rules produce eligible verdict', () => {
   assert.equal(analysis.eligibility.verdict, 'ELIGIBLE FOR TEEN SOLO');
 });
 
-test('review sentences keep the safe direction, old against new', () => {
-  // Every sentence the Sonnet review of 29146b4 shows, plus the round 2 documents and
-  // the policy branch cases. Old is the published analyzer (8bbd9bb), new is this one.
-  // The review mentions 44 sentences tried and lists these; no listed sentence may move
-  // from BLOCKED, REVIEW NEEDED, or CHECK AGE to ELIGIBLE FOR TEEN SOLO or PARENTAL
-  // CONSENT NEEDED.
+test('every sentence of a long paragraph is read', () => {
+  const last = 'You must be 13 or older to create an account. We review every entry. Entrants must be 18 or older.';
+  assert.equal(analyzeText(last).eligibility.verdict, 'REVIEW NEEDED');
+  assert.equal(analyzeText('Welcome to the contest. Read these rules with care. You must be 18 or older to enter.').eligibility.verdict, 'BLOCKED: 18+');
+  for (const text of [last, 'This contest is open to U.S. residents. Entry costs $5.50 each. Visit example.com to enter. Good luck!', 'One. two. Three? Four']) {
+    assert.equal(parseClauses(text).map((clause) => clause.text).join(' '), text);
+  }
+});
+
+test('sample sentences never get a less careful verdict', () => {
+  // Each row holds a text, the verdict before the change and the verdict now. No text may move from
+  // BLOCKED, REVIEW NEEDED, or CHECK AGE to ELIGIBLE FOR TEEN SOLO or PARENTAL CONSENT NEEDED.
   const rows = [
     ["A parent's permission does not change this, participants must be 18 years or older.", 'BLOCKED: 18+', 'BLOCKED: 18+'],
     ["With consent from a parent or without it, participants must be 18 years or older to enter.", 'BLOCKED: 18+', 'BLOCKED: 18+'],

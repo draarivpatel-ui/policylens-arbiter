@@ -93,9 +93,8 @@ function looksLikeHeading(text) {
 function splitSentences(text) {
   const clean = squeezeSpace(text);
   if (!clean) return [];
-  const parts = clean.match(/[^.!?]+(?:[.!?]+(?=\s+[A-Z0-9"'])|$)/g);
-  if (!parts) return [clean];
-  return parts.map((part) => part.trim()).filter(Boolean);
+  // Split only at the space between two sentences, so no text is ever left out.
+  return clean.split(/(?<=[.!?])\s+(?=[A-Z0-9"'])/);
 }
 
 function splitLongParagraph(text) {
