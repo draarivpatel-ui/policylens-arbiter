@@ -95,6 +95,24 @@ test('unnumbered paragraphs receive stable generated numbers', () => {
   assert.deepEqual(clauses.map((clause) => clause.number), ['1', '2']);
 });
 
+test('generated clause numbers never reuse an explicit marker', () => {
+  const clauses = parseClauses('1. Entrants must be 18 years of age or older.\n\nParticipants waive jury trial rights.');
+  assert.deepEqual(clauses.map((clause) => clause.number), ['1', '2']);
+});
+
+test('clause numbers stay unique when a heading precedes numbered clauses', () => {
+  const clauses = parseClauses('ELIGIBILITY\n1. Entrants must be 18 years of age or older.');
+  const numbers = clauses.map((clause) => clause.number);
+  assert.equal(new Set(numbers).size, numbers.length);
+});
+
+test('findings cite distinct clause numbers for mixed numbered and unnumbered text', () => {
+  const analysis = analyzeText('1. Entrants must be 18 years of age or older.\n\nParticipants waive jury trial rights.');
+  const cited = analysis.findings.map((finding) => finding.clauseNumber);
+  assert.ok(cited.length >= 2);
+  assert.equal(new Set(cited).size, cited.length);
+});
+
 test('long unnumbered paragraphs split into sentence-sized clauses', () => {
   const text = `${'Alpha sentence. '.repeat(30)}${'Beta sentence. '.repeat(30)}`;
   const clauses = parseClauses(text);

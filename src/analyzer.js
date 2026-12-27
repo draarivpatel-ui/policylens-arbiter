@@ -165,6 +165,7 @@ export function parseClauses(input) {
   let ordinal = 0;
   let generatedNumber = 0;
   let currentSection = '';
+  const explicitNumbers = new Set(rawChunks.map((chunk) => chunk.marker).filter(Boolean));
 
   for (const chunk of rawChunks) {
     const pieces = chunk.marker ? [chunk.text] : splitLongParagraph(chunk.text);
@@ -175,7 +176,11 @@ export function parseClauses(input) {
       ordinal += 1;
       const heading = looksLikeHeading(clean);
       if (heading) currentSection = clean.replace(/:$/, '');
-      if (!chunk.marker) generatedNumber += 1;
+      if (!chunk.marker) {
+        do {
+          generatedNumber += 1;
+        } while (explicitNumbers.has(String(generatedNumber)));
+      }
       const number = chunk.marker || String(generatedNumber);
       const endLine = pieces.length > 1
         ? Math.min(chunk.endLine, lineCursor + Math.max(0, Math.ceil(clean.length / 110) - 1))
