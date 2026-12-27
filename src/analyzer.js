@@ -93,9 +93,8 @@ function looksLikeHeading(text) {
 function splitSentences(text) {
   const clean = squeezeSpace(text);
   if (!clean) return [];
-  const parts = clean.match(/[^.!?]+(?:[.!?]+(?=\s+[A-Z0-9"'])|$)/g);
-  if (!parts) return [clean];
-  return parts.map((part) => part.trim()).filter(Boolean);
+  // Split only at the space between two sentences, so no text is ever left out.
+  return clean.split(/(?<=[.!?])\s+(?=[A-Z0-9"'])/);
 }
 
 function splitLongParagraph(text) {
@@ -165,6 +164,7 @@ export function parseClauses(input) {
   let ordinal = 0;
   let generatedNumber = 0;
   let currentSection = '';
+  const explicitNumbers = new Set(rawChunks.map((chunk) => chunk.marker).filter(Boolean));
 
   for (const chunk of rawChunks) {
     const pieces = chunk.marker ? [chunk.text] : splitLongParagraph(chunk.text);
@@ -175,8 +175,13 @@ export function parseClauses(input) {
       ordinal += 1;
       const heading = looksLikeHeading(clean);
       if (heading) currentSection = clean.replace(/:$/, '');
-      if (!chunk.marker) generatedNumber += 1;
-      const number = chunk.marker || String(generatedNumber);
+      let number = chunk.marker || '';
+      if (!chunk.marker && !heading) {
+        do {
+          generatedNumber += 1;
+        } while (explicitNumbers.has(String(generatedNumber)));
+        number = String(generatedNumber);
+      }
       const endLine = pieces.length > 1
         ? Math.min(chunk.endLine, lineCursor + Math.max(0, Math.ceil(clean.length / 110) - 1))
         : chunk.endLine;
@@ -679,8 +684,8 @@ function extractAges(text) {
 export function determineEligibility(clauses, findings) {
   const text = normalizeText((clauses || []).map((clause) => clause.text).join('\n')).toLowerCase();
   const ages = extractAges(text);
-  const minimumAge = ages.length ? Math.min(...ages) : null;
-  const maximumMentionedAge = ages.length ? Math.max(...ages) : null;
+  const minimumAge = ages.length ? ages[0] : null;
+  const maximumMentionedAge = ages.length ? ages[ages.length - 1] : null;
   const hasRule = (ruleId) => (findings || []).some((finding) => finding.ruleId === ruleId);
   const parentalConsent = hasRule('parental-consent') || /under\s+(?:18|eighteen)/i.test(text) && /(?:parent|guardian|consent|permission)/i.test(text);
   const geographicRestriction = hasRule('geographic-restriction');
@@ -698,44 +703,67 @@ export function determineEligibility(clauses, findings) {
     studentRequired
   };
 
+  // Ages on both sides of 18 cannot be told apart by this tool: one of them may
+  // belong to a parent, a mentor, or a prize. That case always needs a human read
+  // and never answers eligible, consent, or blocked.
+  const mixedAges = ages.length >= 2 && minimumAge < 18 && maximumMentionedAge >= 18;
+  // One age is simply that age, as in the published version. Several ages on the
+  // same side of 18 follow the strictest one.
+  const controllingAge = maximumMentionedAge;
+
+  let verdict = 'REVIEW NEEDED';
+  let confidence = 'low';
+  let leadReason = '';
+  if (mixedAges) {
+    verdict = 'REVIEW NEEDED';
+    confidence = 'medium';
+    leadReason = `Ages ${ages.join(' and ')} were found. Some may be for a parent, a mentor, or a prize rather than for the entrant, so the sentences have to be read.`;
+  } else if (controllingAge !== null && controllingAge >= 18) {
+    verdict = 'BLOCKED: 18+';
+    confidence = 'high';
+    leadReason = 'An adult-only age gate blocks participants under 18.';
+  } else if (controllingAge !== null && controllingAge > 13) {
+    verdict = `CHECK AGE: ${controllingAge}+`;
+    confidence = 'medium';
+    leadReason = `The minimum age of ${controllingAge} blocks younger participants. Compare it with the entrant's age.${parentalConsent ? ' Consent language must also be satisfied.' : ''}`;
+  } else if (teamRequired || geographicRestriction) {
+    verdict = 'REVIEW NEEDED';
+    confidence = 'medium';
+    leadReason = parentalConsent
+      ? 'Consent language is present, but a team or geography rule still controls the answer.'
+      : 'No age block was found, but a team or geography rule still controls the answer.';
+  } else if (studentRequired) {
+    verdict = 'REVIEW NEEDED';
+    confidence = 'medium';
+    leadReason = 'Student enrollment or status language is present, so eligibility needs a manual check.';
+  } else if (parentalConsent) {
+    verdict = 'PARENTAL CONSENT NEEDED';
+    confidence = controllingAge !== null && controllingAge <= 13 ? 'high' : 'medium';
+    leadReason = controllingAge !== null
+      ? 'The age floor does not block most teenagers, but consent language must be satisfied.'
+      : 'No age block was found, but consent language must be satisfied.';
+  } else if (controllingAge !== null && controllingAge <= 13) {
+    verdict = 'ELIGIBLE FOR TEEN SOLO';
+    confidence = 'high';
+    leadReason = 'The explicit age floor allows most teenagers and no solo or geography block was detected.';
+  }
+
   const reasons = [];
-  if (minimumAge !== null) {
-    reasons.push(`The clearest minimum age found is ${minimumAge}.`);
-  } else {
-    reasons.push('No explicit minimum age was found.');
+  if (leadReason) reasons.push(leadReason);
+  if (!mixedAges) {
+    if (ages.length >= 2) {
+      reasons.push(`Several ages were found: ${ages.join(' and ')}. The strictest one, ${controllingAge}, counts.`);
+    } else if (minimumAge !== null) {
+      reasons.push(`The clearest minimum age found is ${minimumAge}.`);
+    } else {
+      reasons.push('No explicit minimum age was found.');
+    }
   }
   if (parentalConsent) reasons.push('Parent or guardian consent language is present.');
   if (geographicRestriction) reasons.push('Location limits are present and must be checked against the exact eligible geography.');
   if (teamRequired) reasons.push('The rules may require a team rather than a solo entry.');
   if (soloAllowed) reasons.push('Solo participation is expressly allowed or welcomed.');
-
-  let verdict = 'REVIEW NEEDED';
-  let confidence = 'low';
-  if (minimumAge !== null && minimumAge >= 18) {
-    verdict = 'BLOCKED: 18+';
-    confidence = 'high';
-    reasons.unshift('An adult-only age gate blocks participants under 18.');
-  } else if (minimumAge !== null && minimumAge > 13) {
-    verdict = `CHECK AGE: ${minimumAge}+`;
-    confidence = 'medium';
-    reasons.unshift(`The minimum age of ${minimumAge} blocks younger participants. Compare it with the entrant's age.${parentalConsent ? ' Consent language must also be satisfied.' : ''}`);
-  } else if (teamRequired || geographicRestriction) {
-    verdict = 'REVIEW NEEDED';
-    confidence = 'medium';
-    reasons.unshift(parentalConsent
-      ? 'Consent language is present, but a team or geography rule still controls the answer.'
-      : 'No age block was found, but a team or geography rule still controls the answer.');
-  } else if (parentalConsent) {
-    verdict = 'PARENTAL CONSENT NEEDED';
-    confidence = minimumAge !== null && minimumAge <= 13 ? 'high' : 'medium';
-    reasons.unshift(minimumAge !== null
-      ? 'The age floor does not block most teenagers, but consent language must be satisfied.'
-      : 'No age block was found, but consent language must be satisfied.');
-  } else if (minimumAge !== null && minimumAge <= 13) {
-    verdict = 'ELIGIBLE FOR TEEN SOLO';
-    confidence = 'high';
-    reasons.unshift('The explicit age floor allows most teenagers and no solo or geography block was detected.');
-  }
+  if (studentRequired) reasons.push('Student enrollment or status language is present and must be checked.');
 
   return {
     verdict,

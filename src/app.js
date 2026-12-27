@@ -434,7 +434,7 @@ function renderInspector(analysis) {
 
   const clauseFindings = analysis.findings.filter((finding) => finding.clauseId === selectedClause.id);
   const meta = el('div', 'inspector-meta');
-  meta.append(pill(`Clause ${selectedClause.number}`, 'neutral'));
+  meta.append(pill(selectedClause.role === 'heading' ? 'Section' : `Clause ${selectedClause.number}`, 'neutral'));
   if (selectedClause.section) meta.append(pill(selectedClause.section, 'category'));
   els.inspectorBody.appendChild(meta);
   els.inspectorBody.appendChild(el('h3', 'inspector-title', selectedClause.role === 'heading' ? 'Section heading' : 'Clause text'));
@@ -554,7 +554,7 @@ function renderDiffCell(clause, side, type, riskRuleIds, titles) {
   const cell = el('div', `diff-cell ${side}`);
   const header = el('div', 'diff-cell-header');
   header.append(pill(type, type === 'removed' ? 'severity-critical' : type === 'added' ? 'severity-low' : type === 'modified' ? 'severity-medium' : 'neutral'));
-  header.append(pill(`Clause ${clause.number}`, 'neutral'));
+  header.append(pill(clause.role === 'heading' ? 'Section' : `Clause ${clause.number}`, 'neutral'));
   if (clause.section) header.append(pill(clause.section, 'category'));
   cell.appendChild(header);
   cell.appendChild(el('p', '', clause.text));

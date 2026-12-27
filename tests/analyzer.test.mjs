@@ -95,6 +95,36 @@ test('unnumbered paragraphs receive stable generated numbers', () => {
   assert.deepEqual(clauses.map((clause) => clause.number), ['1', '2']);
 });
 
+test('generated clause numbers never reuse an explicit marker', () => {
+  const clauses = parseClauses('1. Entrants must be 18 years of age or older.\n\nParticipants waive jury trial rights.');
+  assert.deepEqual(clauses.map((clause) => clause.number), ['1', '2']);
+});
+
+test('clause numbers stay unique when a heading precedes numbered clauses', () => {
+  const clauses = parseClauses('ELIGIBILITY\n1. Entrants must be 18 years of age or older.');
+  const numbers = clauses.map((clause) => clause.number);
+  assert.equal(new Set(numbers).size, numbers.length);
+});
+
+test('headings receive no clause number and preset titles are unnumbered', () => {
+  const clauses = parseClauses('ELIGIBILITY\n1. Entrants must be 18 years of age or older.');
+  assert.deepEqual(clauses.map((clause) => clause.number), ['', '1']);
+  for (const preset of PRESETS) {
+    const parsed = parseClauses(preset.text);
+    assert.equal(parsed[0].role, 'heading', preset.id);
+    assert.equal(parsed[0].number, '', preset.id);
+    const numbered = parsed.filter((clause) => clause.role !== 'heading').map((clause) => clause.number);
+    assert.equal(new Set(numbered).size, numbered.length, preset.id);
+  }
+});
+
+test('findings cite distinct clause numbers for mixed numbered and unnumbered text', () => {
+  const analysis = analyzeText('1. Entrants must be 18 years of age or older.\n\nParticipants waive jury trial rights.');
+  const cited = analysis.findings.map((finding) => finding.clauseNumber);
+  assert.ok(cited.length >= 2);
+  assert.equal(new Set(cited).size, cited.length);
+});
+
 test('long unnumbered paragraphs split into sentence-sized clauses', () => {
   const text = `${'Alpha sentence. '.repeat(30)}${'Beta sentence. '.repeat(30)}`;
   const clauses = parseClauses(text);
@@ -395,6 +425,98 @@ test('clear teen solo rules produce eligible verdict', () => {
   assert.equal(analysis.eligibility.verdict, 'ELIGIBLE FOR TEEN SOLO');
 });
 
+test('every sentence of a long paragraph is read', () => {
+  const last = 'You must be 13 or older to create an account. We review every entry. Entrants must be 18 or older.';
+  assert.equal(analyzeText(last).eligibility.verdict, 'REVIEW NEEDED');
+  assert.equal(analyzeText('Welcome to the contest. Read these rules with care. You must be 18 or older to enter.').eligibility.verdict, 'BLOCKED: 18+');
+  for (const text of [last, 'This contest is open to U.S. residents. Entry costs $5.50 each. Visit example.com to enter. Good luck!', 'One. two. Three? Four']) {
+    assert.equal(parseClauses(text).map((clause) => clause.text).join(' '), text);
+  }
+});
+
+test('sample sentences never get a less careful verdict', () => {
+  // Each row holds a text, the verdict before the change and the verdict now. No text may move from
+  // BLOCKED, REVIEW NEEDED, or CHECK AGE to ELIGIBLE FOR TEEN SOLO or PARENTAL CONSENT NEEDED.
+  const rows = [
+    ["A parent's permission does not change this, participants must be 18 years or older.", 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ["With consent from a parent or without it, participants must be 18 years or older to enter.", 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ["The contest is open to legal adults 18 or older. Anyone under 18 needs the consent of a parent to browse the site.", 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ["This contest is open to adults 18+. Parental consent is not accepted in place of this rule for anyone under 18.", 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ["The Sponsor's sweepstakes is open to individuals 18 or older. Those under 18 must ask a parent for permission before visiting.", 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['The contest is open to legal adults 18 or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Open to adults 18+.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['You are an adult, 18 or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ["The Sponsor's contest is open only to individuals who are 18 or older.", 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['The sponsor requires that every entry come from a person 18 years or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Judges will score each entry, and entrants must be 18 years or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Parents welcome at the showcase but entrants must be 18 years old.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Employees of the sponsor may not enter, and entrants must be 18 years or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['The challenge is for judges, coaches and anyone else 18 or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['This prize competition is open to individuals 18 years of age or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Prizes are offered only to persons 18 years or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Winners receive cash prizes and participants must be 18 years or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['No purchase necessary to win a prize; open to persons 18 or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['You must be 13 or older to create an account. The contest is open to legal adults 18 or older.', 'ELIGIBLE FOR TEEN SOLO', 'REVIEW NEEDED'],
+    ["You must be 13 or older to create an account. The Sponsor's contest is open only to individuals who are 18 or older.", 'ELIGIBLE FOR TEEN SOLO', 'REVIEW NEEDED'],
+    ['Students only. Entrants must be 13 or older.', 'ELIGIBLE FOR TEEN SOLO', 'REVIEW NEEDED'],
+    ['18 years or older, or 19 or older if they live in Alabama or Nebraska', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['18+ to enter. 21+ for the evening reception.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Entrants must be at least 13 years old. A parent or guardian who is at least 18 years old must sign the consent form.', 'PARENTAL CONSENT NEEDED', 'REVIEW NEEDED'],
+    ['Contestants must be 13 or older. Mentors must be 18 years or older.', 'ELIGIBLE FOR TEEN SOLO', 'REVIEW NEEDED'],
+    ['Contestants must be 13 or older. Winners under 18 will have the prize awarded to a parent or guardian aged 18 or older.', 'PARENTAL CONSENT NEEDED', 'REVIEW NEEDED'],
+    ['Students ages 13+ may enter. Participants must be at least 16 years old.', 'ELIGIBLE FOR TEEN SOLO', 'CHECK AGE: 16+'],
+    ['Players must be 18 years of age or older. Members must be at least 21 years old.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Students ages 13 to 17 may enter.', 'ELIGIBLE FOR TEEN SOLO', 'ELIGIBLE FOR TEEN SOLO'],
+    ['Participants must be at least 18 years old.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Entrants must be at least 16 years old.', 'CHECK AGE: 16+', 'CHECK AGE: 16+'],
+    ['Students ages 13+ may enter. Solo entries are allowed.', 'ELIGIBLE FOR TEEN SOLO', 'ELIGIBLE FOR TEEN SOLO'],
+    ['preset:student-hackathon', 'PARENTAL CONSENT NEEDED', 'PARENTAL CONSENT NEEDED'],
+    ['preset:corporate-hackathon', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['preset:saas-free-tier', 'PARENTAL CONSENT NEEDED', 'PARENTAL CONSENT NEEDED'],
+    ['preset:open-hardware-contest', 'REVIEW NEEDED', 'REVIEW NEEDED']
+  ];
+  for (const [label, oldVerdict, newVerdict] of rows) {
+    const document = label.startsWith('preset:') ? getPreset(label.slice('preset:'.length)).text : label;
+    const eligibility = analyzeText(document).eligibility;
+    assert.equal(eligibility.verdict, newVerdict, label);
+    const wasCaution = oldVerdict.startsWith('BLOCKED') || oldVerdict === 'REVIEW NEEDED' || oldVerdict.startsWith('CHECK AGE');
+    const nowLenient = newVerdict === 'ELIGIBLE FOR TEEN SOLO' || newVerdict === 'PARENTAL CONSENT NEEDED';
+    assert.equal(wasCaution && nowLenient, false, `unsafe verdict move for: ${label}`);
+  }
+});
+
+test('mixed ages give review and the first reason names every age', () => {
+  const eligibility = analyzeText('Entrants must be at least 13 years old. A parent or guardian who is at least 18 years old must sign the consent form.').eligibility;
+  assert.equal(eligibility.verdict, 'REVIEW NEEDED');
+  assert.match(eligibility.reasons[0], /13/);
+  assert.match(eligibility.reasons[0], /18/);
+  assert.match(eligibility.reasons[0], /parent/);
+  assert.match(eligibility.reasons[0], /mentor/);
+  assert.match(eligibility.reasons[0], /prize/);
+  assert.match(eligibility.reasons[0], /sentences have to be read/);
+});
+
+test('ages on the same side of eighteen follow the strictest', () => {
+  assert.equal(analyzeText('Students ages 13+ may enter. Participants must be at least 16 years old.').eligibility.verdict, 'CHECK AGE: 16+');
+  assert.equal(analyzeText('Players must be 18 years of age or older. Members must be at least 21 years old.').eligibility.verdict, 'BLOCKED: 18+');
+  assert.equal(analyzeText('18 years or older, or 19 or older if they live in Alabama or Nebraska').eligibility.verdict, 'BLOCKED: 18+');
+  assert.equal(analyzeText('18+ to enter. 21+ for the evening reception.').eligibility.verdict, 'BLOCKED: 18+');
+  const several = analyzeText('Students ages 13+ may enter. Participants must be at least 16 years old.').eligibility;
+  assert.ok(several.reasons.some((reason) => reason.includes('strictest')));
+});
+
+test('single entry age limits keep their previous verdicts', () => {
+  const cases = [
+    ['Participants must be at least 18 years old.', 'BLOCKED: 18+'],
+    ['Entrants must be at least 16 years old.', 'CHECK AGE: 16+'],
+    ['Students ages 13+ may enter. Solo entries are allowed.', 'ELIGIBLE FOR TEEN SOLO'],
+    ['You must be at least 13 years old to create an account. If you are under 18, a parent or guardian must agree to these terms.', 'PARENTAL CONSENT NEEDED']
+  ];
+  for (const [document, verdict] of cases) {
+    assert.equal(analyzeText(document).eligibility.verdict, verdict, document);
+  }
+});
+
 test('missing age language produces review verdict', () => {
   const analysis = analyzeText('1. Submit a working prototype.');
   assert.equal(analysis.eligibility.verdict, 'REVIEW NEEDED');
@@ -415,6 +537,13 @@ test('geography or team uncertainty overrides a consent-only read', () => {
 test('team-only language keeps solo eligibility in review', () => {
   const analysis = analyzeText('1. Students ages 13+ may enter. Teams must have at least two members.');
   assert.equal(analysis.eligibility.verdict, 'REVIEW NEEDED');
+});
+
+test('enrollment language keeps an otherwise clear case in review', () => {
+  const analysis = analyzeText('1. Students ages 13+ may enter. Solo entries are allowed.\n2. Participants must be currently enrolled students.');
+  assert.equal(analysis.eligibility.factors.studentRequired, true);
+  assert.equal(analysis.eligibility.verdict, 'REVIEW NEEDED');
+  assert.ok(analysis.eligibility.reasons.some((reason) => reason.includes('enrollment')));
 });
 
 test('determineEligibility reports practical factors', () => {
@@ -648,6 +777,7 @@ test('service worker precaches the offline application shell', () => {
   for (const asset of ['./index.html', './styles.css', './src/app.js', './src/analyzer.js', './src/presets.js', './icon.svg']) {
     assert.equal(worker.includes(`'${asset}'`), true, asset);
   }
+  assert.equal(worker.includes('policylens-arbiter-2026-12-27-r2'), true, 'cache name raised for the analyzer change');
 });
 
 test('GitHub Pages nojekyll marker exists', () => {
