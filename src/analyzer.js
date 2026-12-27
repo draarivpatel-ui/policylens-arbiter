@@ -714,6 +714,7 @@ export function determineEligibility(clauses, findings) {
   if (geographicRestriction) reasons.push('Location limits are present and must be checked against the exact eligible geography.');
   if (teamRequired) reasons.push('The rules may require a team rather than a solo entry.');
   if (soloAllowed) reasons.push('Solo participation is expressly allowed or welcomed.');
+  if (studentRequired) reasons.push('Student enrollment or status language is present and must be checked.');
 
   let verdict = 'REVIEW NEEDED';
   let confidence = 'low';
@@ -731,6 +732,10 @@ export function determineEligibility(clauses, findings) {
     reasons.unshift(parentalConsent
       ? 'Consent language is present, but a team or geography rule still controls the answer.'
       : 'No age block was found, but a team or geography rule still controls the answer.');
+  } else if (studentRequired) {
+    verdict = 'REVIEW NEEDED';
+    confidence = 'medium';
+    reasons.unshift('Student enrollment or status language is present, so eligibility needs a manual check.');
   } else if (parentalConsent) {
     verdict = 'PARENTAL CONSENT NEEDED';
     confidence = controllingAge !== null && controllingAge <= 13 ? 'high' : 'medium';

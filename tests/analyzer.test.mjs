@@ -427,6 +427,13 @@ test('team-only language keeps solo eligibility in review', () => {
   assert.equal(analysis.eligibility.verdict, 'REVIEW NEEDED');
 });
 
+test('enrollment language keeps an otherwise clear case in review', () => {
+  const analysis = analyzeText('1. Students ages 13+ may enter. Solo entries are allowed.\n2. Participants must be currently enrolled students.');
+  assert.equal(analysis.eligibility.factors.studentRequired, true);
+  assert.equal(analysis.eligibility.verdict, 'REVIEW NEEDED');
+  assert.ok(analysis.eligibility.reasons.some((reason) => reason.includes('enrollment')));
+});
+
 test('determineEligibility reports practical factors', () => {
   const analysis = analyzeText('1. Students ages 13+ may enter. Solo entries are allowed.');
   assert.equal(analysis.eligibility.factors.minimumAge, 13);
