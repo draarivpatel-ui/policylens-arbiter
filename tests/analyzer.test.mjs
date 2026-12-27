@@ -395,6 +395,16 @@ test('clear teen solo rules produce eligible verdict', () => {
   assert.equal(analysis.eligibility.verdict, 'ELIGIBLE FOR TEEN SOLO');
 });
 
+test('conflicting age floors resolve to the strictest limit', () => {
+  const analysis = analyzeText('1. Students ages 13+ may enter.\n2. Participants must be at least 18 years old.');
+  assert.equal(analysis.eligibility.verdict, 'BLOCKED: 18+');
+  assert.equal(analysis.eligibility.factors.minimumAge, 13);
+  assert.equal(analysis.eligibility.factors.maximumMentionedAge, 18);
+  assert.ok(analysis.eligibility.reasons.some((reason) => reason.includes('strictest')));
+  const mid = analyzeText('1. Students ages 13+ may enter.\n2. Participants must be at least 16 years old.');
+  assert.equal(mid.eligibility.verdict, 'CHECK AGE: 16+');
+});
+
 test('missing age language produces review verdict', () => {
   const analysis = analyzeText('1. Submit a working prototype.');
   assert.equal(analysis.eligibility.verdict, 'REVIEW NEEDED');
