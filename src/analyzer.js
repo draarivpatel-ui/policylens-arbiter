@@ -176,12 +176,13 @@ export function parseClauses(input) {
       ordinal += 1;
       const heading = looksLikeHeading(clean);
       if (heading) currentSection = clean.replace(/:$/, '');
-      if (!chunk.marker) {
+      let number = chunk.marker || '';
+      if (!chunk.marker && !heading) {
         do {
           generatedNumber += 1;
         } while (explicitNumbers.has(String(generatedNumber)));
+        number = String(generatedNumber);
       }
-      const number = chunk.marker || String(generatedNumber);
       const endLine = pieces.length > 1
         ? Math.min(chunk.endLine, lineCursor + Math.max(0, Math.ceil(clean.length / 110) - 1))
         : chunk.endLine;

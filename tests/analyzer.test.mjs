@@ -106,6 +106,18 @@ test('clause numbers stay unique when a heading precedes numbered clauses', () =
   assert.equal(new Set(numbers).size, numbers.length);
 });
 
+test('headings receive no clause number and preset titles are unnumbered', () => {
+  const clauses = parseClauses('ELIGIBILITY\n1. Entrants must be 18 years of age or older.');
+  assert.deepEqual(clauses.map((clause) => clause.number), ['', '1']);
+  for (const preset of PRESETS) {
+    const parsed = parseClauses(preset.text);
+    assert.equal(parsed[0].role, 'heading', preset.id);
+    assert.equal(parsed[0].number, '', preset.id);
+    const numbered = parsed.filter((clause) => clause.role !== 'heading').map((clause) => clause.number);
+    assert.equal(new Set(numbered).size, numbered.length, preset.id);
+  }
+});
+
 test('findings cite distinct clause numbers for mixed numbered and unnumbered text', () => {
   const analysis = analyzeText('1. Entrants must be 18 years of age or older.\n\nParticipants waive jury trial rights.');
   const cited = analysis.findings.map((finding) => finding.clauseNumber);
