@@ -413,59 +413,78 @@ test('clear teen solo rules produce eligible verdict', () => {
   assert.equal(analysis.eligibility.verdict, 'ELIGIBLE FOR TEEN SOLO');
 });
 
-test('conflicting entry age limits stay in review and the reason names both ages', () => {
-  const analysis = analyzeText('1. Students ages 13+ may enter.\n2. Participants must be at least 18 years old.');
-  assert.equal(analysis.eligibility.verdict, 'REVIEW NEEDED');
-  assert.equal(analysis.eligibility.factors.minimumAge, 13);
-  assert.equal(analysis.eligibility.factors.maximumMentionedAge, 18);
-  assert.match(analysis.eligibility.reasons[0], /13/);
-  assert.match(analysis.eligibility.reasons[0], /18/);
-  const mid = analyzeText('1. Students ages 13+ may enter.\n2. Participants must be at least 16 years old.');
-  assert.equal(mid.eligibility.verdict, 'REVIEW NEEDED');
-  assert.match(mid.eligibility.reasons[0], /13/);
-  assert.match(mid.eligibility.reasons[0], /16/);
-  const reversed = analyzeText('Players must be 18 years of age or older. Members must be at least 13 years old.');
-  assert.equal(reversed.eligibility.verdict, 'REVIEW NEEDED');
-  assert.match(reversed.eligibility.reasons[0], /13/);
-  assert.match(reversed.eligibility.reasons[0], /18/);
-});
-
-test('ages stated for a supporting role next to an entry floor do not change the verdict', () => {
-  const cases = [
-    ['Entrants must be at least 13 years old. A parent or guardian who is at least 18 years old must sign the consent form.', 'PARENTAL CONSENT NEEDED'],
-    ['Contestants must be 13 or older. Mentors must be 18 years or older.', 'ELIGIBLE FOR TEEN SOLO'],
-    ['Students ages 13+ may enter. A teacher or coach must be at least 21 years old to supervise.', 'ELIGIBLE FOR TEEN SOLO'],
-    ['The contest is open to players aged 13 or older. Chaperones must be 18 or older.', 'ELIGIBLE FOR TEEN SOLO'],
-    ['Entrants must be 13 or older. A judge must be at least 18 years old.', 'ELIGIBLE FOR TEEN SOLO'],
-    ['Participants must be at least 13 years old. The sponsor must be 18 or older to award the prize.', 'ELIGIBLE FOR TEEN SOLO']
+test('review sentences keep the safe direction, old against new', () => {
+  // Every sentence the Sonnet review of 29146b4 shows, plus the round 2 documents and
+  // the policy branch cases. Old is the published analyzer (8bbd9bb), new is this one.
+  // The review mentions 44 sentences tried and lists these; no listed sentence may move
+  // from BLOCKED, REVIEW NEEDED, or CHECK AGE to ELIGIBLE FOR TEEN SOLO or PARENTAL
+  // CONSENT NEEDED.
+  const rows = [
+    ["A parent's permission does not change this, participants must be 18 years or older.", 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ["With consent from a parent or without it, participants must be 18 years or older to enter.", 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ["The contest is open to legal adults 18 or older. Anyone under 18 needs the consent of a parent to browse the site.", 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ["This contest is open to adults 18+. Parental consent is not accepted in place of this rule for anyone under 18.", 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ["The Sponsor's sweepstakes is open to individuals 18 or older. Those under 18 must ask a parent for permission before visiting.", 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['The contest is open to legal adults 18 or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Open to adults 18+.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['You are an adult, 18 or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ["The Sponsor's contest is open only to individuals who are 18 or older.", 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['The sponsor requires that every entry come from a person 18 years or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Judges will score each entry, and entrants must be 18 years or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Parents welcome at the showcase but entrants must be 18 years old.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Employees of the sponsor may not enter, and entrants must be 18 years or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['The challenge is for judges, coaches and anyone else 18 or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['This prize competition is open to individuals 18 years of age or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Prizes are offered only to persons 18 years or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Winners receive cash prizes and participants must be 18 years or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['No purchase necessary to win a prize; open to persons 18 or older.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['You must be 13 or older to create an account. The contest is open to legal adults 18 or older.', 'ELIGIBLE FOR TEEN SOLO', 'REVIEW NEEDED'],
+    ["You must be 13 or older to create an account. The Sponsor's contest is open only to individuals who are 18 or older.", 'ELIGIBLE FOR TEEN SOLO', 'REVIEW NEEDED'],
+    ['Students only. Entrants must be 13 or older.', 'ELIGIBLE FOR TEEN SOLO', 'REVIEW NEEDED'],
+    ['18 years or older, or 19 or older if they live in Alabama or Nebraska', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['18+ to enter. 21+ for the evening reception.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Entrants must be at least 13 years old. A parent or guardian who is at least 18 years old must sign the consent form.', 'PARENTAL CONSENT NEEDED', 'REVIEW NEEDED'],
+    ['Contestants must be 13 or older. Mentors must be 18 years or older.', 'ELIGIBLE FOR TEEN SOLO', 'REVIEW NEEDED'],
+    ['Contestants must be 13 or older. Winners under 18 will have the prize awarded to a parent or guardian aged 18 or older.', 'PARENTAL CONSENT NEEDED', 'REVIEW NEEDED'],
+    ['Students ages 13+ may enter. Participants must be at least 16 years old.', 'ELIGIBLE FOR TEEN SOLO', 'CHECK AGE: 16+'],
+    ['Players must be 18 years of age or older. Members must be at least 21 years old.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Students ages 13 to 17 may enter.', 'ELIGIBLE FOR TEEN SOLO', 'ELIGIBLE FOR TEEN SOLO'],
+    ['Participants must be at least 18 years old.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['Entrants must be at least 16 years old.', 'CHECK AGE: 16+', 'CHECK AGE: 16+'],
+    ['Students ages 13+ may enter. Solo entries are allowed.', 'ELIGIBLE FOR TEEN SOLO', 'ELIGIBLE FOR TEEN SOLO'],
+    ['preset:student-hackathon', 'PARENTAL CONSENT NEEDED', 'PARENTAL CONSENT NEEDED'],
+    ['preset:corporate-hackathon', 'BLOCKED: 18+', 'BLOCKED: 18+'],
+    ['preset:saas-free-tier', 'PARENTAL CONSENT NEEDED', 'PARENTAL CONSENT NEEDED'],
+    ['preset:open-hardware-contest', 'REVIEW NEEDED', 'REVIEW NEEDED']
   ];
-  for (const [document, verdict] of cases) {
-    assert.equal(analyzeText(document).eligibility.verdict, verdict, document);
-  }
-});
-
-test('a supporting role age on its own is not treated as an entry limit', () => {
-  const consentOnly = analyzeText('A parent or guardian who is at least 18 years old must sign the consent form.');
-  assert.equal(consentOnly.eligibility.verdict, 'PARENTAL CONSENT NEEDED');
-  assert.equal(consentOnly.eligibility.factors.minimumAge, null);
-  const mentorsOnly = analyzeText('Mentors must be 18 years or older.');
-  assert.equal(mentorsOnly.eligibility.verdict, 'REVIEW NEEDED');
-  assert.equal(mentorsOnly.eligibility.factors.minimumAge, null);
-  assert.ok(mentorsOnly.eligibility.reasons.some((reason) => reason.includes('not treated as an entry limit')));
-});
-
-test('a prize age condition beside an entry floor stays in review and names both ages', () => {
-  const cases = [
-    ['Contestants must be 13 or older. Must be 18 or older to win the prize.', '13', '18'],
-    ['Entrants must be at least 13 years old. To collect the prize, winners must be 18 or older.', '13', '18'],
-    ['To win the prize, winners must be 18 or older.', null, '18']
-  ];
-  for (const [document, entryAge, prizeAge] of cases) {
+  for (const [label, oldVerdict, newVerdict] of rows) {
+    const document = label.startsWith('preset:') ? getPreset(label.slice('preset:'.length)).text : label;
     const eligibility = analyzeText(document).eligibility;
-    assert.equal(eligibility.verdict, 'REVIEW NEEDED', document);
-    assert.match(eligibility.reasons[0], new RegExp(prizeAge), document);
-    if (entryAge !== null) assert.match(eligibility.reasons[0], new RegExp(entryAge), document);
+    assert.equal(eligibility.verdict, newVerdict, label);
+    const wasCaution = oldVerdict.startsWith('BLOCKED') || oldVerdict === 'REVIEW NEEDED' || oldVerdict.startsWith('CHECK AGE');
+    const nowLenient = newVerdict === 'ELIGIBLE FOR TEEN SOLO' || newVerdict === 'PARENTAL CONSENT NEEDED';
+    assert.equal(wasCaution && nowLenient, false, `unsafe verdict move for: ${label}`);
   }
+});
+
+test('mixed ages give review and the first reason names every age', () => {
+  const eligibility = analyzeText('Entrants must be at least 13 years old. A parent or guardian who is at least 18 years old must sign the consent form.').eligibility;
+  assert.equal(eligibility.verdict, 'REVIEW NEEDED');
+  assert.match(eligibility.reasons[0], /13/);
+  assert.match(eligibility.reasons[0], /18/);
+  assert.match(eligibility.reasons[0], /parent/);
+  assert.match(eligibility.reasons[0], /mentor/);
+  assert.match(eligibility.reasons[0], /prize/);
+  assert.match(eligibility.reasons[0], /sentences have to be read/);
+});
+
+test('ages on the same side of eighteen follow the strictest', () => {
+  assert.equal(analyzeText('Students ages 13+ may enter. Participants must be at least 16 years old.').eligibility.verdict, 'CHECK AGE: 16+');
+  assert.equal(analyzeText('Players must be 18 years of age or older. Members must be at least 21 years old.').eligibility.verdict, 'BLOCKED: 18+');
+  assert.equal(analyzeText('18 years or older, or 19 or older if they live in Alabama or Nebraska').eligibility.verdict, 'BLOCKED: 18+');
+  assert.equal(analyzeText('18+ to enter. 21+ for the evening reception.').eligibility.verdict, 'BLOCKED: 18+');
+  const several = analyzeText('Students ages 13+ may enter. Participants must be at least 16 years old.').eligibility;
+  assert.ok(several.reasons.some((reason) => reason.includes('strictest')));
 });
 
 test('single entry age limits keep their previous verdicts', () => {

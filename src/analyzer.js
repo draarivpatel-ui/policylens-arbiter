@@ -651,109 +651,41 @@ function breakdownFindings(findings) {
   return { severityBreakdown, categoryBreakdown };
 }
 
-const ROLE_SUBJECT_WORDS = new Set([
-  'parent', 'parents', 'guardian', 'guardians', 'adult', 'adults',
-  'mentor', 'mentors', 'teacher', 'teachers', 'coach', 'coaches',
-  'chaperone', 'chaperones', 'judge', 'judges', 'sponsor', 'sponsors',
-  'supervisor', 'supervisors'
-]);
-
-const ENTRY_SUBJECT_WORDS = new Set([
-  'entrant', 'entrants', 'participant', 'participants', 'contestant', 'contestants',
-  'student', 'students', 'maker', 'makers', 'player', 'players',
-  'member', 'members', 'team', 'teams', 'hacker', 'hackers',
-  'applicant', 'applicants', 'resident', 'residents',
-  'citizen', 'citizens', 'competitor', 'competitors', 'you', 'your'
-]);
-
-const PRIZE_SUBJECT_WORDS = new Set(['winner', 'winners', 'prize', 'prizes']);
-
-const AGE_PATTERNS = [
-  /\b(?:at least|minimum of|minimum age(?:\s+of)?|aged?|must be|participants? must be|entrants? must be)\s+(\d{1,2})\s+(?:years?|yrs?)(?:\s+old)?\b/gi,
-  /\b(\d{1,2})\s*\+(?=\s|$|[.,;:])/gi,
-  /\b(\d{1,2})\s+(?:years?|yrs?)\s+(?:of\s+age\s+)?or\s+older\b/gi,
-  /\b(\d{1,2})\s+or\s+older\b/gi,
-  /\bages?\s+(\d{1,2})\s*(?:to|-)\s*\d{1,2}\b/gi,
-  /\b(?:at least|minimum of|minimum age(?:\s+of)?|aged?|must be)\s+(thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\s+(?:years?|yrs?)(?:\s+old)?\b/gi
-];
-
-const AGE_WORD_NUMBERS = {
-  thirteen: 13,
-  fourteen: 14,
-  fifteen: 15,
-  sixteen: 16,
-  seventeen: 17,
-  eighteen: 18
-};
-
-// Every age mention is classified by the subject it belongs to. An age stated for a
-// supporting role (parent, guardian, mentor, and similar) or for a prize condition is
-// not an entry limit, so it never sets the entry floor on its own.
-function extractAgeOccurrences(text) {
-  const occurrences = [];
-  for (const pattern of AGE_PATTERNS) {
+function extractAges(text) {
+  const ages = [];
+  const patterns = [
+    /\b(?:at least|minimum of|minimum age(?:\s+of)?|aged?|must be|participants? must be|entrants? must be)\s+(\d{1,2})\s+(?:years?|yrs?)(?:\s+old)?\b/gi,
+    /\b(\d{1,2})\s*\+(?=\s|$|[.,;:])/gi,
+    /\b(\d{1,2})\s+(?:years?|yrs?)\s+(?:of\s+age\s+)?or\s+older\b/gi,
+    /\b(\d{1,2})\s+or\s+older\b/gi,
+    /\bages?\s+(\d{1,2})\s*(?:to|-)\s*\d{1,2}\b/gi,
+    /\b(?:at least|minimum of|minimum age(?:\s+of)?|aged?|must be)\s+(thirteen|fourteen|fifteen|sixteen|seventeen|eighteen)\s+(?:years?|yrs?)(?:\s+old)?\b/gi
+  ];
+  const words = {
+    thirteen: 13,
+    fourteen: 14,
+    fifteen: 15,
+    sixteen: 16,
+    seventeen: 17,
+    eighteen: 18
+  };
+  for (const pattern of patterns) {
     pattern.lastIndex = 0;
     let match;
     while ((match = pattern.exec(text)) !== null) {
       const raw = String(match[1]).toLowerCase();
-      const age = /^\d+$/.test(raw) ? Number(raw) : AGE_WORD_NUMBERS[raw];
-      if (age >= 10 && age <= 99) {
-        occurrences.push({ age, index: match.index, end: match.index + match[0].length });
-      }
+      const age = /^\d+$/.test(raw) ? Number(raw) : words[raw];
+      if (age >= 10 && age <= 99) ages.push(age);
     }
   }
-  occurrences.sort((a, b) => a.index - b.index || b.end - a.end);
-  const kept = [];
-  for (const occurrence of occurrences) {
-    const overlaps = kept.some((other) => occurrence.index < other.end && other.index < occurrence.end);
-    if (!overlaps) kept.push(occurrence);
-  }
-  return kept;
-}
-
-function classifyAgeOccurrence(text, occurrence) {
-  let start = occurrence.index;
-  while (start > 0 && !/[.!?\n]/.test(text[start - 1])) start -= 1;
-  let end = occurrence.end;
-  while (end < text.length && !/[.!?\n]/.test(text[end])) end += 1;
-  const before = text.slice(Math.max(start, occurrence.index - 120), occurrence.index);
-  const after = text.slice(occurrence.end, Math.min(end, occurrence.end + 60));
-  const beforeWords = before.match(/[a-z]+/g) || [];
-  for (let index = beforeWords.length - 1; index >= 0; index -= 1) {
-    const word = beforeWords[index];
-    if (ROLE_SUBJECT_WORDS.has(word)) {
-      return { kind: 'role', roleWords: beforeWords.filter((item) => ROLE_SUBJECT_WORDS.has(item)) };
-    }
-    if (PRIZE_SUBJECT_WORDS.has(word)) return { kind: 'prize', roleWords: [] };
-    if (ENTRY_SUBJECT_WORDS.has(word)) return { kind: 'entry', roleWords: [] };
-  }
-  if (/\b(?:to\s+(?:be|serve|act|work|volunteer)(?:\s+as)?|as)\s+(?:an?\s+|the\s+)?(?:parents?|guardians?|adults?|mentors?|teachers?|coaches?|chaperones?|judges?|sponsors?|supervisors?)\b/.test(after)) {
-    return { kind: 'role', roleWords: [] };
-  }
-  if (/\bto\s+(?:win|collect|claim|receive|get)\b[^.!?]{0,24}\bprizes?\b/.test(after)) {
-    return { kind: 'prize', roleWords: [] };
-  }
-  return { kind: 'entry', roleWords: [] };
+  return [...new Set(ages)].sort((a, b) => a - b);
 }
 
 export function determineEligibility(clauses, findings) {
   const text = normalizeText((clauses || []).map((clause) => clause.text).join('\n')).toLowerCase();
-  const classified = extractAgeOccurrences(text).map((occurrence) => ({
-    ...occurrence,
-    ...classifyAgeOccurrence(text, occurrence)
-  }));
-  const agesOfKind = (kind) => [...new Set(classified
-    .filter((item) => item.kind === kind)
-    .map((item) => item.age))].sort((a, b) => a - b);
-  const entryAges = agesOfKind('entry');
-  const roleAges = agesOfKind('role');
-  const prizeAges = agesOfKind('prize');
-  const roleWords = [...new Set(classified
-    .filter((item) => item.kind === 'role')
-    .flatMap((item) => item.roleWords))];
-  const allAges = [...new Set(classified.map((item) => item.age))].sort((a, b) => a - b);
-  const minimumAge = entryAges.length ? entryAges[0] : null;
-  const maximumMentionedAge = allAges.length ? allAges[allAges.length - 1] : null;
+  const ages = extractAges(text);
+  const minimumAge = ages.length ? ages[0] : null;
+  const maximumMentionedAge = ages.length ? ages[ages.length - 1] : null;
   const hasRule = (ruleId) => (findings || []).some((finding) => finding.ruleId === ruleId);
   const parentalConsent = hasRule('parental-consent') || /under\s+(?:18|eighteen)/i.test(text) && /(?:parent|guardian|consent|permission)/i.test(text);
   const geographicRestriction = hasRule('geographic-restriction');
@@ -764,9 +696,6 @@ export function determineEligibility(clauses, findings) {
   const factors = {
     minimumAge,
     maximumMentionedAge,
-    entryAges,
-    roleAges,
-    prizeAges,
     parentalConsent,
     geographicRestriction,
     teamRequired,
@@ -774,34 +703,29 @@ export function determineEligibility(clauses, findings) {
     studentRequired
   };
 
-  const singleEntryAge = entryAges.length === 1 ? entryAges[0] : null;
-  const prizeConflictAges = singleEntryAge !== null
-    ? prizeAges.filter((age) => age !== singleEntryAge)
-    : (entryAges.length === 0 ? prizeAges : []);
+  // Ages on both sides of 18 cannot be told apart by this tool: one of them may
+  // belong to a parent, a mentor, or a prize. That case always needs a human read
+  // and never answers eligible, consent, or blocked.
+  const mixedAges = ages.length >= 2 && minimumAge < 18 && maximumMentionedAge >= 18;
+  // One age is simply that age, as in the published version. Several ages on the
+  // same side of 18 follow the strictest one.
+  const controllingAge = maximumMentionedAge;
 
   let verdict = 'REVIEW NEEDED';
   let confidence = 'low';
   let leadReason = '';
-  let prizeConflictLed = false;
-  if (entryAges.length >= 2) {
+  if (mixedAges) {
     verdict = 'REVIEW NEEDED';
     confidence = 'medium';
-    leadReason = `Conflicting entry age limits were found: ${entryAges.join(' and ')}. The document does not say which limit controls, so a manual check is needed.`;
-  } else if (singleEntryAge !== null && singleEntryAge >= 18) {
+    leadReason = `Ages ${ages.join(' and ')} were found. Some may be for a parent, a mentor, or a prize rather than for the entrant, so the sentences have to be read.`;
+  } else if (controllingAge !== null && controllingAge >= 18) {
     verdict = 'BLOCKED: 18+';
     confidence = 'high';
     leadReason = 'An adult-only age gate blocks participants under 18.';
-  } else if (prizeConflictAges.length) {
-    verdict = 'REVIEW NEEDED';
+  } else if (controllingAge !== null && controllingAge > 13) {
+    verdict = `CHECK AGE: ${controllingAge}+`;
     confidence = 'medium';
-    prizeConflictLed = true;
-    leadReason = singleEntryAge !== null
-      ? `The entry age limit is ${singleEntryAge} and a prize condition states ${prizeConflictAges.join(' and ')}. The document does not say how they fit together, so a manual check is needed.`
-      : `No entry age limit was found, but a prize condition states ${prizeConflictAges.join(' and ')}. A manual check is needed.`;
-  } else if (singleEntryAge !== null && singleEntryAge > 13) {
-    verdict = `CHECK AGE: ${singleEntryAge}+`;
-    confidence = 'medium';
-    leadReason = `The minimum age of ${singleEntryAge} blocks younger participants. Compare it with the entrant's age.${parentalConsent ? ' Consent language must also be satisfied.' : ''}`;
+    leadReason = `The minimum age of ${controllingAge} blocks younger participants. Compare it with the entrant's age.${parentalConsent ? ' Consent language must also be satisfied.' : ''}`;
   } else if (teamRequired || geographicRestriction) {
     verdict = 'REVIEW NEEDED';
     confidence = 'medium';
@@ -814,11 +738,11 @@ export function determineEligibility(clauses, findings) {
     leadReason = 'Student enrollment or status language is present, so eligibility needs a manual check.';
   } else if (parentalConsent) {
     verdict = 'PARENTAL CONSENT NEEDED';
-    confidence = singleEntryAge !== null && singleEntryAge <= 13 ? 'high' : 'medium';
-    leadReason = singleEntryAge !== null
+    confidence = controllingAge !== null && controllingAge <= 13 ? 'high' : 'medium';
+    leadReason = controllingAge !== null
       ? 'The age floor does not block most teenagers, but consent language must be satisfied.'
       : 'No age block was found, but consent language must be satisfied.';
-  } else if (singleEntryAge !== null && singleEntryAge <= 13) {
+  } else if (controllingAge !== null && controllingAge <= 13) {
     verdict = 'ELIGIBLE FOR TEEN SOLO';
     confidence = 'high';
     leadReason = 'The explicit age floor allows most teenagers and no solo or geography block was detected.';
@@ -826,22 +750,14 @@ export function determineEligibility(clauses, findings) {
 
   const reasons = [];
   if (leadReason) reasons.push(leadReason);
-  if (entryAges.length < 2) {
-    if (minimumAge !== null) {
+  if (!mixedAges) {
+    if (ages.length >= 2) {
+      reasons.push(`Several ages were found: ${ages.join(' and ')}. The strictest one, ${controllingAge}, counts.`);
+    } else if (minimumAge !== null) {
       reasons.push(`The clearest minimum age found is ${minimumAge}.`);
     } else {
       reasons.push('No explicit minimum age was found.');
     }
-  }
-  if (prizeConflictAges.length && !prizeConflictLed) {
-    reasons.push(singleEntryAge !== null
-      ? `A prize condition states an age of ${prizeConflictAges.join(' and ')}, which differs from the entry age limit of ${singleEntryAge}.`
-      : `A prize condition states an age of ${prizeConflictAges.join(' and ')}, but no entry age limit was found.`);
-  }
-  if (roleAges.length) {
-    reasons.push(roleWords.length
-      ? `Age ${roleAges.join(' and ')} is stated for ${roleWords.join(' or ')} and is not treated as an entry limit.`
-      : `Age ${roleAges.join(' and ')} is stated for a supporting role and is not treated as an entry limit.`);
   }
   if (parentalConsent) reasons.push('Parent or guardian consent language is present.');
   if (geographicRestriction) reasons.push('Location limits are present and must be checked against the exact eligible geography.');
