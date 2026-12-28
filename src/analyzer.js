@@ -681,6 +681,129 @@ function extractAges(text) {
   return [...new Set(ages)].sort((a, b) => a - b);
 }
 
+// This is deliberately separate from extractAges. It is a review guard, not a
+// new age parser: an uncertain adult mention can ask for a human read, but can
+// never create a BLOCKED verdict.
+const ADULT_NUMBER_TOKEN_SOURCE = '(?:(?:18|19|20|21)(?:st|nd|rd|th)?|twenty[- ]one|twenty[- ]first|eighteenth|nineteenth|twentieth|eighteen|nineteen|twenty)';
+const ADULT_NUMBER_PHRASE_SOURCE = `${ADULT_NUMBER_TOKEN_SOURCE}(?:\\s*\\(\\s*${ADULT_NUMBER_TOKEN_SOURCE}\\s*\\))?`;
+const ADULT_MENTION_PATTERN = new RegExp(
+  `\\b${ADULT_NUMBER_TOKEN_SOURCE}\\b|\\b${ADULT_NUMBER_TOKEN_SOURCE}\\s*(?:yrs?|years?|plus)\\b|\\b(?:adults?|minors?|majority)\\b|\\b(?:legal|lawful|full)\\s+(?:drinking\\s+|gambling\\s+)?age\\b|\\b(?:18|19|21)(?:s|yo)\\b|\\b(?:2[2-9])\\s+(?:and|or)\\s+(?:over|older)\\b|\\bborn\\s+(?:on\\s+or\\s+)?before\\b|\\b(?:over|least)\\s+2[2-9]\\b`,
+  'i'
+);
+const ADULT_OLDER_THAN_SEVENTEEN_PATTERN = /\bolder\s+than\s+(?:17|seventeen)\b/i;
+const ADULT_UPPER_SEVENTEEN_PATTERN = /\b(?:no\s+older\s+than|not\s+older\s+than|no\s+one\s+older\s+than|must\s+not\s+be\s+older\s+than|up\s+to)\s+(?:17|seventeen)\b/gi;
+const ADULT_LEGAL_CONSENT_PATTERN = /\b(?:legal\s+age|age)\s+of\s+consent(?:\s+is\s+\d{1,2})?\b/gi;
+const ADULT_MONEY_PATTERN = new RegExp(
+  `(?:[$€£¥]\\s*${ADULT_NUMBER_PHRASE_SOURCE}(?=$|[^a-z0-9])|\\b${ADULT_NUMBER_PHRASE_SOURCE}\\s*(?:dollars?|usd|eur|gbp|pounds?|euros?)\\b|\\b(?:usd|eur|gbp)\\s*${ADULT_NUMBER_PHRASE_SOURCE}(?=$|[^a-z0-9]))`,
+  'gi'
+);
+const MONTH_SOURCE = '(?:january|february|march|april|may|june|july|august|september|october|november|december)';
+const ADULT_DATE_PATTERNS = [
+  /\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b/gi,
+  /\b\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}\b/gi,
+  new RegExp(`\\b${MONTH_SOURCE}\\s+\\d{1,2}(?:st|nd|rd|th)?(?:\\s*,?\\s*\\d{4})?\\b`, 'gi'),
+  new RegExp(`\\b\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH_SOURCE}(?:\\s*,?\\s*\\d{4})?\\b`, 'gi')
+];
+const ADULT_CLOCK_PATTERN = /\b(?:[01]?\d|2[0-3]):[0-5]\d\b/gi;
+const ADULT_PERCENT_PATTERN = /\b\d{1,3}(?:\.\d+)?\s*(?:%|percent|percentage)(?=$|[^a-z0-9])/gi;
+const ADULT_DECIMAL_PATTERN = /\b\d+\.\d+\b/gi;
+const ADULT_THOUSANDS_PATTERN = /\b\d{1,3}(?:,\d{3})+\b/gi;
+const ADULT_RANGE_PATTERN = new RegExp(
+  `\\b(\\d{1,2}|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|twenty[- ]one)(?:\\s*\\(\\s*\\d{1,2}\\s*\\))?\\s*(?:to|through|-|and)\\s*(${ADULT_NUMBER_PHRASE_SOURCE})(?=$|[^a-z0-9])`,
+  'gi'
+);
+const ADULT_UPPER_LIMIT_PATTERN = new RegExp(
+  `\\b(?:no\\s+older\\s+than|not\\s+older\\s+than|up\\s+to|must\\s+not\\s+(?:be\\s+over|exceed|have\\s+reached)|no\\s+one\\s+over)\\s+(?:the\\s+age\\s+of\\s+)?${ADULT_NUMBER_PHRASE_SOURCE}(?=$|[^a-z0-9])`,
+  'gi'
+);
+const ADULT_CONSENT_UNDER_PATTERN = new RegExp(
+  `\\b(?:under|younger\\s+than|less\\s+than|not\\s+yet\\s+reached)\\s+(?:the\\s+age\\s+of\\s+)?${ADULT_NUMBER_PHRASE_SOURCE}(?=$|[^a-z0-9])`,
+  'gi'
+);
+const ADULT_CONSENT_MAJORITY_PATTERN = /\b(?:under|below|younger\s+than)\s+(?:the\s+)?(?:age\s+of\s+(?:legal\s+)?majority|legal\s+age|lawful\s+age|full\s+age)\b|\bminors?\s+under\s+(?:the\s+)?legal\s+age\b/gi;
+const ADULT_EXPERIENCE_PATTERN = new RegExp(
+  `\\b${ADULT_NUMBER_PHRASE_SOURCE}\\s+(?:years?|yrs?)\\s+of\\s+experience\\b`,
+  'gi'
+);
+const PLAIN_THING_SOURCE = '(?:days?|months?|weeks?|hours?|minutes?|seconds?|words?|pages?|mb|gb|tb|photos?|images?|members?|points?|winners?|prizes?|packages?|entries|countries|country|students?|people|persons?|participants?|entrants?|finalists?|signatures?|visitors?|zones?|thousand|million|hundred|teams?|projects?|submissions?|forms?|requests?|seats?)';
+const ADULT_PLAIN_UNIT_PATTERN = new RegExp(
+  `(?<!\\bover[\\s-])\\b${ADULT_NUMBER_PHRASE_SOURCE}\\s+(?!upon\\b|before\\b|after\\b|by\\b|when\\b|as\\b|at\\b|on\\b|in\\b|to\\b|for\\b|of\\b)${PLAIN_THING_SOURCE}\\b`,
+  'gi'
+);
+const RANGE_LOWER_WORDS = {
+  thirteen: 13,
+  fourteen: 14,
+  fifteen: 15,
+  sixteen: 16,
+  seventeen: 17,
+  eighteen: 18,
+  nineteen: 19,
+  twenty: 20
+};
+
+function maskDateForAdultReview(match) {
+  // Keep only number then modal may, as in "18 may enter", not month-first dates.
+  if (/^\d{1,2}(?:st|nd|rd|th)?\s+may\b/i.test(match) && !/\b\d{4}\b/.test(match)) return match;
+  return ' ';
+}
+
+function hasAdultMentionForReview(sentence) {
+  let rest = normalizeText(sentence)
+    .toLowerCase()
+    .replace(/[\u2010-\u2015]/g, '-')
+    .replace(/\s+/g, ' ');
+  if (!ADULT_MENTION_PATTERN.test(rest) && !ADULT_OLDER_THAN_SEVENTEEN_PATTERN.test(rest)) return false;
+  rest = rest.replace(ADULT_LEGAL_CONSENT_PATTERN, ' ');
+  rest = rest.replace(ADULT_MONEY_PATTERN, ' ');
+  for (const pattern of ADULT_DATE_PATTERNS) rest = rest.replace(pattern, maskDateForAdultReview);
+  rest = rest.replace(ADULT_CLOCK_PATTERN, ' ');
+  rest = rest.replace(ADULT_PERCENT_PATTERN, ' ');
+  rest = rest.replace(ADULT_DECIMAL_PATTERN, ' ');
+  rest = rest.replace(ADULT_THOUSANDS_PATTERN, ' ');
+  rest = rest.replace(ADULT_RANGE_PATTERN, (match, lower) => {
+    const digits = String(lower).match(/\d{1,2}/);
+    const word = String(lower).toLowerCase().match(/thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty/);
+    const value = digits ? Number(digits[0]) : RANGE_LOWER_WORDS[word ? word[0] : ''] ?? 99;
+    return value < 18 ? ' ' : match;
+  });
+  rest = rest.replace(ADULT_UPPER_LIMIT_PATTERN, ' ');
+  rest = rest.replace(ADULT_UPPER_SEVENTEEN_PATTERN, ' ');
+  if (/\b(?:parent|parental|guardian|consent|permission|approval|agree)\b/i.test(rest) && !/\b(?:not|no|never|cannot|ineligible|disqualified|even|regardless|prohibited|barred|excluded)\b|n't\b/i.test(rest)) {
+    rest = rest.replace(ADULT_CONSENT_UNDER_PATTERN, ' ');
+    rest = rest.replace(ADULT_CONSENT_MAJORITY_PATTERN, ' ');
+  }
+  rest = rest.replace(ADULT_EXPERIENCE_PATTERN, ' ');
+  rest = rest.replace(ADULT_PLAIN_UNIT_PATTERN, ' ');
+  return ADULT_MENTION_PATTERN.test(rest) || ADULT_OLDER_THAN_SEVENTEEN_PATTERN.test(rest);
+}
+
+function findAdultMentionSentence(clauses) {
+  for (const clause of clauses || []) {
+    const text = squeezeSpace(clause?.text || '');
+    if (!text) continue;
+    // Numbered clauses can contain several sentences. Split for this guard even
+    // when the next sentence starts with a lowercase letter.
+    const sentences = text.split(/(?<=[.!?])\s+(?=[A-Za-z0-9"'])/);
+    for (const sentence of sentences) {
+      if (hasAdultMentionForReview(sentence)) return sentence;
+    }
+  }
+  return '';
+}
+
+function makeAdultReviewExcerpt(sentence) {
+  const clean = squeezeSpace(sentence);
+  if (clean.length <= EXCERPT_LENGTH) return clean;
+  let index = clean.search(ADULT_MENTION_PATTERN);
+  const olderIndex = clean.search(ADULT_OLDER_THAN_SEVENTEEN_PATTERN);
+  if (olderIndex >= 0 && (index < 0 || olderIndex < index)) index = olderIndex;
+  if (index < 0) index = 0;
+  const width = EXCERPT_LENGTH - 6;
+  const start = Math.max(0, Math.min(Math.max(0, index - 80), clean.length - width));
+  const end = Math.min(clean.length, start + width);
+  return `${start > 0 ? '...' : ''}${clean.slice(start, end).trim()}${end < clean.length ? '...' : ''}`;
+}
+
 export function determineEligibility(clauses, findings) {
   const text = normalizeText((clauses || []).map((clause) => clause.text).join('\n')).toLowerCase();
   const ages = extractAges(text);
@@ -746,6 +869,18 @@ export function determineEligibility(clauses, findings) {
     verdict = 'ELIGIBLE FOR TEEN SOLO';
     confidence = 'high';
     leadReason = 'The explicit age floor allows most teenagers and no solo or geography block was detected.';
+  }
+
+  // A lenient verdict or a CHECK AGE can ask for a human read here. The quoted
+  // sentence resolves an adult mention the age parser did not understand, and no
+  // input can reach BLOCKED through this guard.
+  if (verdict.startsWith('CHECK AGE') || verdict === 'ELIGIBLE FOR TEEN SOLO' || verdict === 'PARENTAL CONSENT NEEDED') {
+    const adultSentence = findAdultMentionSentence(clauses);
+    if (adultSentence) {
+      verdict = 'REVIEW NEEDED';
+      confidence = 'medium';
+      leadReason = `Adult age wording was not understood. The sentence "${makeAdultReviewExcerpt(adultSentence)}" may mean adults only, so read it.`;
+    }
   }
 
   const reasons = [];

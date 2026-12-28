@@ -10,7 +10,7 @@ Run `python3 -m http.server 8000` from this folder and open the local address it
 
 ## Tests
 
-Run `npm test` with Node.js for the 120 tests.
+Run `npm test` with Node.js for the 124 tests.
 
 ## What it does not do
 
