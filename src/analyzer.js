@@ -687,7 +687,7 @@ function extractAges(text) {
 const ADULT_NUMBER_TOKEN_SOURCE = '(?:(?:18|19|20|21)(?:st|nd|rd|th)?|twenty[- ]one|twenty[- ]first|eighteenth|nineteenth|twentieth|eighteen|nineteen|twenty)';
 const ADULT_NUMBER_PHRASE_SOURCE = `${ADULT_NUMBER_TOKEN_SOURCE}(?:\\s*\\(\\s*${ADULT_NUMBER_TOKEN_SOURCE}\\s*\\))?`;
 const ADULT_MENTION_PATTERN = new RegExp(
-  `\\b${ADULT_NUMBER_TOKEN_SOURCE}\\b|\\b${ADULT_NUMBER_TOKEN_SOURCE}\\s*(?:yrs?|years?|plus)\\b|\\b(?:adults?|minors?|majority)\\b|\\b(?:legal|lawful|full)\\s+(?:drinking\\s+|gambling\\s+)?age\\b|\\b(?:18|19|21)(?:s|yo)\\b|\\b(?:2[2-9])\\s+(?:and|or)\\s+(?:over|older)\\b`,
+  `\\b${ADULT_NUMBER_TOKEN_SOURCE}\\b|\\b${ADULT_NUMBER_TOKEN_SOURCE}\\s*(?:yrs?|years?|plus)\\b|\\b(?:adults?|minors?|majority)\\b|\\b(?:legal|lawful|full)\\s+(?:drinking\\s+|gambling\\s+)?age\\b|\\b(?:18|19|21)(?:s|yo)\\b|\\b(?:2[2-9])\\s+(?:and|or)\\s+(?:over|older)\\b|\\bborn\\s+(?:on\\s+or\\s+)?before\\b|\\b(?:over|least)\\s+2[2-9]\\b`,
   'i'
 );
 const ADULT_OLDER_THAN_SEVENTEEN_PATTERN = /\bolder\s+than\s+(?:17|seventeen)\b/i;
@@ -727,7 +727,7 @@ const ADULT_EXPERIENCE_PATTERN = new RegExp(
 );
 const PLAIN_THING_SOURCE = '(?:days?|months?|weeks?|hours?|minutes?|seconds?|words?|pages?|mb|gb|tb|photos?|images?|members?|points?|winners?|prizes?|packages?|entries|countries|country|students?|people|persons?|participants?|entrants?|finalists?|signatures?|visitors?|zones?|thousand|million|hundred|teams?|projects?|submissions?|forms?|requests?|seats?)';
 const ADULT_PLAIN_UNIT_PATTERN = new RegExp(
-  `\\b${ADULT_NUMBER_PHRASE_SOURCE}\\s+(?!upon\\b|before\\b|after\\b|by\\b|when\\b|as\\b|at\\b|on\\b|in\\b|to\\b|for\\b|of\\b)${PLAIN_THING_SOURCE}\\b`,
+  `(?<!\\bover[\\s-])\\b${ADULT_NUMBER_PHRASE_SOURCE}\\s+(?!upon\\b|before\\b|after\\b|by\\b|when\\b|as\\b|at\\b|on\\b|in\\b|to\\b|for\\b|of\\b)${PLAIN_THING_SOURCE}\\b`,
   'gi'
 );
 const RANGE_LOWER_WORDS = {
@@ -768,7 +768,7 @@ function hasAdultMentionForReview(sentence) {
   });
   rest = rest.replace(ADULT_UPPER_LIMIT_PATTERN, ' ');
   rest = rest.replace(ADULT_UPPER_SEVENTEEN_PATTERN, ' ');
-  if (/\b(?:parent|parental|guardian|consent|permission|approval|agree)\b/i.test(rest) && !/\b(?:not|no|never|cannot|ineligible|disqualified|even)\b/i.test(rest)) {
+  if (/\b(?:parent|parental|guardian|consent|permission|approval|agree)\b/i.test(rest) && !/\b(?:not|no|never|cannot|ineligible|disqualified|even|regardless|prohibited|barred|excluded)\b|n't\b/i.test(rest)) {
     rest = rest.replace(ADULT_CONSENT_UNDER_PATTERN, ' ');
     rest = rest.replace(ADULT_CONSENT_MAJORITY_PATTERN, ' ');
   }

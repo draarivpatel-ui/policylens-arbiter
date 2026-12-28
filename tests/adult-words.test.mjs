@@ -15,7 +15,7 @@ const LENIENT = new Set(['ELIGIBLE FOR TEEN SOLO', 'PARENTAL CONSENT NEEDED']);
 // values on this branch by running the analyzer, not the test suite.
 // ADULT_ROWS, REVIEW_ROWS, and NEAR_ROWS are the exact A, B, and N inventories
 // from the review thread's round 2 probe: 141, 64, and 81 entries respectively.
-// The 13 contrived B survivors are named with reasons below. MUST_ROWS repeats
+// The 10 remaining contrived B survivors are named with reasons below. MUST_ROWS repeats
 // the exact Must prose variants, including those not printed in B. ADDITIONAL_ADULT_ROWS
 // retains the 34 further floor forms covered by the previous round.
 const ADULT_ROWS = [
@@ -211,12 +211,12 @@ const REVIEW_ROWS = [
   ["Entrants must be of legal age of consent.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
   ["Entrants must be 25 or over.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["Open to residents aged 25 and over.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
-  ["You must be over 25 to enter.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
-  ["Entrants must be at least 22 to apply.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
+  ["You must be over 25 to enter.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
+  ["Entrants must be at least 22 to apply.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["Minimum age 18 years.", ["BLOCKED: 18+", "BLOCKED: 18+"], ["REVIEW NEEDED", "REVIEW NEEDED"], ["BLOCKED: 18+", "BLOCKED: 18+"]],
   ["Eligibility is limited to university students aged 18 upward.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["Entrants must have celebrated their 18th birthday.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
-  ["You must be born on or before 1 January 2009.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
+  ["You must be born on or before 1 January 2009.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["No under 18s.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["Under-18s are not permitted to enter.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["Children and teenagers cannot enter this competition.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
@@ -258,6 +258,12 @@ const MUST_ROWS = [
   ["of legal drinking age", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["of legal gambling age", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["Entrants must be 25 or over.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
+  ["Anyone under 18 is prohibited from entering, regardless of parental consent.", ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
+  ["Persons under 18 are excluded regardless of parental permission.", ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
+  ["If you're under 18, you can't agree to these terms or enter.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
+  ["Open to over-18 entrants only.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
+  ["Entry is for over 18 participants only.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
+  ["This competition is open to over 18 students.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
 ];
 
 const ADDITIONAL_ADULT_ROWS = [
@@ -351,16 +357,16 @@ const NEAR_ROWS = [
   ["Donations of 25 or over get a sticker.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["The first 50 and over 100 more get swag.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
   ["Prizes for places 20 and up are digital.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
-  ["Members over 18 months get a badge.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
-  ["We had over 18 people last year.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
+  ["Members over 18 months get a badge.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
+  ["We had over 18 people last year.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["Over 30 students joined in 2025.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
-  ["Over 25 creators have shared their work.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
+  ["Over 25 creators have shared their work.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["Join over 50 developers, designers and makers.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
   ["Trusted by over 40 artists.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
   ["Teams must have at least 20 members.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
-  ["The school needs at least 25 students to register.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
+  ["The school needs at least 25 students to register.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["A chapter must have over 30 members.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
-  ["There will be over 20 participants per room.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
+  ["There will be over 20 participants per room.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["Over 99 percent of users agree.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
   ["Winners are announced at 18:00.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
   ["The prize pool is $18 and up.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
@@ -390,9 +396,6 @@ const CONTRIVED_REVIEW_EXCEPTIONS = new Map([
   ["You must be of age to enter.", "The bare phrase of age is not one of the guard’s adult words."],
   ["Grown-ups only.", "Grown-ups is not one of the guard’s adult words."],
   ["Entrants must be of legal age of consent.", "The closed legal age of consent exclusion hides this contrived wording."],
-  ["You must be over 25 to enter.", "The added 22 to 29 forms do not cover a number after over."],
-  ["Entrants must be at least 22 to apply.", "The added 22 to 29 forms require and over, or over, or older wording."],
-  ["You must be born on or before 1 January 2009.", "A birth date cutoff has no recognized adult age token."],
   ["Children and teenagers cannot enter this competition.", "Children and teenagers are outside the guard’s adult tokens."],
   ["Must be XVIII or older.", "Roman numerals are outside the guard’s number patterns."],
 ]);
@@ -432,6 +435,16 @@ const EXPECTED_NEAR_MOVES = [
   "consent: Donations of 25 or over get a sticker.",
   "account: Prizes for places 20 and up are digital.",
   "consent: Prizes for places 20 and up are digital.",
+  "account: Members over 18 months get a badge.",
+  "consent: Members over 18 months get a badge.",
+  "account: We had over 18 people last year.",
+  "consent: We had over 18 people last year.",
+  "account: Over 25 creators have shared their work.",
+  "consent: Over 25 creators have shared their work.",
+  "account: The school needs at least 25 students to register.",
+  "consent: The school needs at least 25 students to register.",
+  "account: There will be over 20 participants per room.",
+  "consent: There will be over 20 participants per room.",
   "account: Round 2 opens on the 18th.",
   "consent: Round 2 opens on the 18th.",
   "account: We expect an average age of 18.",
