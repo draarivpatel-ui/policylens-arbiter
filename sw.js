@@ -1,4 +1,4 @@
-const CACHE_NAME = 'policylens-arbiter-2026-12-27-r2';
+const CACHE_NAME = 'policylens-arbiter-2026-12-27-r4';
 const ASSETS = [
   './',
   './index.html',

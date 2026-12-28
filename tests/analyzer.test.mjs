@@ -777,7 +777,7 @@ test('service worker precaches the offline application shell', () => {
   for (const asset of ['./index.html', './styles.css', './src/app.js', './src/analyzer.js', './src/presets.js', './icon.svg']) {
     assert.equal(worker.includes(`'${asset}'`), true, asset);
   }
-  assert.equal(worker.includes('policylens-arbiter-2026-12-27-r2'), true, 'cache name raised for the analyzer change');
+  assert.equal(worker.includes('policylens-arbiter-2026-12-27-r4'), true, 'cache name raised for the analyzer change');
 });
 
 test('GitHub Pages nojekyll marker exists', () => {
