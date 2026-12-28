@@ -687,11 +687,11 @@ function extractAges(text) {
 const ADULT_NUMBER_TOKEN_SOURCE = '(?:(?:18|19|20|21)(?:st|nd|rd|th)?|twenty[- ]one|twenty[- ]first|eighteenth|nineteenth|twentieth|eighteen|nineteen|twenty)';
 const ADULT_NUMBER_PHRASE_SOURCE = `${ADULT_NUMBER_TOKEN_SOURCE}(?:\\s*\\(\\s*${ADULT_NUMBER_TOKEN_SOURCE}\\s*\\))?`;
 const ADULT_MENTION_PATTERN = new RegExp(
-  `\\b${ADULT_NUMBER_TOKEN_SOURCE}\\b|\\b${ADULT_NUMBER_TOKEN_SOURCE}\\s*(?:yrs?|years?|plus)\\b|\\b(?:adults?|minors?|majority)\\b|\\b(?:legal|lawful|full)\\s+age\\b`,
+  `\\b${ADULT_NUMBER_TOKEN_SOURCE}\\b|\\b${ADULT_NUMBER_TOKEN_SOURCE}\\s*(?:yrs?|years?|plus)\\b|\\b(?:adults?|minors?|majority)\\b|\\b(?:legal|lawful|full)\\s+(?:drinking\\s+|gambling\\s+)?age\\b|\\b(?:18|19|21)(?:s|yo)\\b|\\b(?:2[2-9])\\s+(?:and|or)\\s+(?:over|older)\\b`,
   'i'
 );
 const ADULT_OLDER_THAN_SEVENTEEN_PATTERN = /\bolder\s+than\s+(?:17|seventeen)\b/i;
-const ADULT_UPPER_SEVENTEEN_PATTERN = /\b(?:no\s+older\s+than|not\s+older\s+than|no\s+one\s+older\s+than|persons?\s+older\s+than|must\s+not\s+be\s+older\s+than|up\s+to)\s+(?:17|seventeen)\b/gi;
+const ADULT_UPPER_SEVENTEEN_PATTERN = /\b(?:no\s+older\s+than|not\s+older\s+than|no\s+one\s+older\s+than|must\s+not\s+be\s+older\s+than|up\s+to)\s+(?:17|seventeen)\b/gi;
 const ADULT_LEGAL_CONSENT_PATTERN = /\b(?:legal\s+age|age)\s+of\s+consent(?:\s+is\s+\d{1,2})?\b/gi;
 const ADULT_MONEY_PATTERN = new RegExp(
   `(?:[$€£¥]\\s*${ADULT_NUMBER_PHRASE_SOURCE}(?=$|[^a-z0-9])|\\b${ADULT_NUMBER_PHRASE_SOURCE}\\s*(?:dollars?|usd|eur|gbp|pounds?|euros?)\\b|\\b(?:usd|eur|gbp)\\s*${ADULT_NUMBER_PHRASE_SOURCE}(?=$|[^a-z0-9]))`,
@@ -713,7 +713,7 @@ const ADULT_RANGE_PATTERN = new RegExp(
   'gi'
 );
 const ADULT_UPPER_LIMIT_PATTERN = new RegExp(
-  `\\b(?:no\\s+older\\s+than|not\\s+older\\s+than|up\\s+to|must\\s+not\\s+(?:be\\s+over|exceed|have\\s+reached)|no\\s+one\\s+over|persons?\\s+over)\\s+(?:the\\s+age\\s+of\\s+)?${ADULT_NUMBER_PHRASE_SOURCE}(?=$|[^a-z0-9])`,
+  `\\b(?:no\\s+older\\s+than|not\\s+older\\s+than|up\\s+to|must\\s+not\\s+(?:be\\s+over|exceed|have\\s+reached)|no\\s+one\\s+over)\\s+(?:the\\s+age\\s+of\\s+)?${ADULT_NUMBER_PHRASE_SOURCE}(?=$|[^a-z0-9])`,
   'gi'
 );
 const ADULT_CONSENT_UNDER_PATTERN = new RegExp(
@@ -721,25 +721,13 @@ const ADULT_CONSENT_UNDER_PATTERN = new RegExp(
   'gi'
 );
 const ADULT_CONSENT_MAJORITY_PATTERN = /\b(?:under|below|younger\s+than)\s+(?:the\s+)?(?:age\s+of\s+(?:legal\s+)?majority|legal\s+age|lawful\s+age|full\s+age)\b|\bminors?\s+under\s+(?:the\s+)?legal\s+age\b/gi;
-const ADULT_DURATION_PATTERN = new RegExp(
-  `\\b(?:license|licence|contract|subscription|warranty|duration|period|lasts?|lasting)\\b[^.!?]{0,100}?\\b${ADULT_NUMBER_PHRASE_SOURCE}\\s+(?:years?|yrs?)\\b`,
-  'gi'
-);
 const ADULT_EXPERIENCE_PATTERN = new RegExp(
   `\\b${ADULT_NUMBER_PHRASE_SOURCE}\\s+(?:years?|yrs?)\\s+of\\s+experience\\b`,
   'gi'
 );
 const PLAIN_THING_SOURCE = '(?:days?|months?|weeks?|hours?|minutes?|seconds?|words?|pages?|mb|gb|tb|photos?|images?|members?|points?|winners?|prizes?|packages?|entries|countries|country|students?|people|persons?|participants?|entrants?|finalists?|signatures?|visitors?|zones?|thousand|million|hundred|teams?|projects?|submissions?|forms?|requests?|seats?)';
 const ADULT_PLAIN_UNIT_PATTERN = new RegExp(
-  `\\b${ADULT_NUMBER_PHRASE_SOURCE}\\s+(?!upon\\b|before\\b|after\\b|by\\b|when\\b|as\\b|at\\b|on\\b|in\\b|to\\b|for\\b|of\\b)(?:[a-z]+\\s+){0,2}${PLAIN_THING_SOURCE}\\b`,
-  'gi'
-);
-const ADULT_COUNT_AFTER_PATTERN = new RegExp(
-  `\\b${ADULT_NUMBER_PHRASE_SOURCE}\\s+(?:and|or)\\s+(?:up|over|more)\\b(?:\\s+[a-z0-9]+){0,6}?\\s+(?:finalists?|prizes?|places?|entries|packages?|photos?|points?)\\b`,
-  'gi'
-);
-const ADULT_COUNT_BEFORE_PATTERN = new RegExp(
-  `\\b(?:finalists?|prizes?|places?|entries|packages?|photos?|points?)\\s+(?:of\\s+|for\\s+)?${ADULT_NUMBER_PHRASE_SOURCE}\\s+(?:and|or)\\s+(?:up|over|more)\\b`,
+  `\\b${ADULT_NUMBER_PHRASE_SOURCE}\\s+(?!upon\\b|before\\b|after\\b|by\\b|when\\b|as\\b|at\\b|on\\b|in\\b|to\\b|for\\b|of\\b)${PLAIN_THING_SOURCE}\\b`,
   'gi'
 );
 const RANGE_LOWER_WORDS = {
@@ -754,8 +742,8 @@ const RANGE_LOWER_WORDS = {
 };
 
 function maskDateForAdultReview(match) {
-  // May is also a modal verb in sentences such as "18 may enter".
-  if (/\bmay\b/i.test(match) && !/\b\d{4}\b/.test(match)) return match;
+  // Keep only number then modal may, as in "18 may enter", not month-first dates.
+  if (/^\d{1,2}(?:st|nd|rd|th)?\s+may\b/i.test(match) && !/\b\d{4}\b/.test(match)) return match;
   return ' ';
 }
 
@@ -780,15 +768,12 @@ function hasAdultMentionForReview(sentence) {
   });
   rest = rest.replace(ADULT_UPPER_LIMIT_PATTERN, ' ');
   rest = rest.replace(ADULT_UPPER_SEVENTEEN_PATTERN, ' ');
-  if (/\b(?:parent|parental|guardian|consent|permission|approval|agree)\b/i.test(rest)) {
+  if (/\b(?:parent|parental|guardian|consent|permission|approval|agree)\b/i.test(rest) && !/\b(?:not|no|never|cannot|ineligible|disqualified|even)\b/i.test(rest)) {
     rest = rest.replace(ADULT_CONSENT_UNDER_PATTERN, ' ');
     rest = rest.replace(ADULT_CONSENT_MAJORITY_PATTERN, ' ');
   }
-  rest = rest.replace(ADULT_DURATION_PATTERN, ' ');
   rest = rest.replace(ADULT_EXPERIENCE_PATTERN, ' ');
   rest = rest.replace(ADULT_PLAIN_UNIT_PATTERN, ' ');
-  rest = rest.replace(ADULT_COUNT_AFTER_PATTERN, ' ');
-  rest = rest.replace(ADULT_COUNT_BEFORE_PATTERN, ' ');
   return ADULT_MENTION_PATTERN.test(rest) || ADULT_OLDER_THAN_SEVENTEEN_PATTERN.test(rest);
 }
 
@@ -886,10 +871,10 @@ export function determineEligibility(clauses, findings) {
     leadReason = 'The explicit age floor allows most teenagers and no solo or geography block was detected.';
   }
 
-  // Only a verdict that was about to allow a teenager can be changed here. The
-  // quoted sentence asks a person to resolve an adult mention the age parser did
-  // not understand, and no input can reach BLOCKED through this guard.
-  if (verdict === 'ELIGIBLE FOR TEEN SOLO' || verdict === 'PARENTAL CONSENT NEEDED') {
+  // A lenient verdict or a CHECK AGE can ask for a human read here. The quoted
+  // sentence resolves an adult mention the age parser did not understand, and no
+  // input can reach BLOCKED through this guard.
+  if (verdict.startsWith('CHECK AGE') || verdict === 'ELIGIBLE FOR TEEN SOLO' || verdict === 'PARENTAL CONSENT NEEDED') {
     const adultSentence = findAdultMentionSentence(clauses);
     if (adultSentence) {
       verdict = 'REVIEW NEEDED';
