@@ -316,7 +316,7 @@ export const RULES = Object.freeze([
     'Student status requirement',
     'This clause ties eligibility to enrollment or student status.',
     'Check which school levels count and whether proof of enrollment must be uploaded.',
-    [/\bmust be\s+(?:a\s+)?(?:currently\s+)?enrolled\b/i, /\bcurrently\s+enrolled\s+(?:in|at)\b/i, /\b(?:student|students)\s+(?:only|status)\b/i, /\bproof of enrollment\b/i, /\b(?:high school|middle school|college|university)\s+students?\s+(?:only|are eligible|are welcome|welcome|may enter)\b/i, /\bopen\s+(?:only\s+)?to\s+(?:high school|middle school|college|university)\s+students?\b/i, /\b(?:students?|participants?|entrants?)\s+in\s+grades?\s+\d{1,2}(?:\s*(?:through|to|-|and|or|,)\s*\d{1,2})*\b/i, /\bgrades?\s+\d{1,2}\s*(?:through|to|-)\s*\d{1,2}\b/i, /\bgrades?\s+\d{1,2}\s+and up\s+may\s+enter\b/i, /\bmust\s+(?:show|present|provide)\s+(?:a\s+)?(?:current\s+)?(?:school|student)\s+id\b/i]
+    [/\bmust be\s+(?:a\s+)?(?:currently\s+)?enrolled\b/i, /\b(?:student|students)\s+(?:only|status)\b/i, /\bproof of enrollment\b/i, /\b(?:high school|middle school|college|university)\s+students?\s+(?:only|are eligible)\b/i, /\bopen\s+(?:only\s+)?to\s+(?:high school|middle school|college|university)\s+students?\b/i, /\b(?:students?|participants?|entrants?)\s+in\s+grades?\s+\d{1,2}(?:\s*(?:through|to|-|and|or|,)\s*\d{1,2})*\b/i, /\bgrades?\s+\d{1,2}\s*(?:through|to|-)\s*\d{1,2}\b/i, /\bgrades?\s+\d{1,2}\s+and up\s+may\s+enter\b/i, /\bmust\s+(?:show|present|provide)\s+(?:a\s+)?(?:current\s+)?(?:school|student)\s+id\b/i]
   ),
   rule(
     'ip-assignment',

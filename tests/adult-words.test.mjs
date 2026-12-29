@@ -511,7 +511,7 @@ test('near miss table keeps all but the listed reviews and the four examples sta
   const moves = checkRows(NEAR_ROWS, 'near');
   assert.deepEqual(moves, EXPECTED_NEAR_MOVES);
   const examples = [
-    ['student-hackathon', 'REVIEW NEEDED'],
+    ['student-hackathon', 'PARENTAL CONSENT NEEDED'],
     ['corporate-hackathon', 'BLOCKED: 18+'],
     ['saas-free-tier', 'PARENTAL CONSENT NEEDED'],
     ['open-hardware-contest', 'REVIEW NEEDED']

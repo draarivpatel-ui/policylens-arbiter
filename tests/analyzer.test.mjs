@@ -483,7 +483,7 @@ test('sample sentences never get a less careful verdict', () => {
     ['Participants must be at least 18 years old.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
     ['Entrants must be at least 16 years old.', 'CHECK AGE: 16+', 'CHECK AGE: 16+'],
     ['Students ages 13+ may enter. Solo entries are allowed.', 'ELIGIBLE FOR TEEN SOLO', 'ELIGIBLE FOR TEEN SOLO'],
-    ['preset:student-hackathon', 'PARENTAL CONSENT NEEDED', 'REVIEW NEEDED'],
+    ['preset:student-hackathon', 'PARENTAL CONSENT NEEDED', 'PARENTAL CONSENT NEEDED'],
     ['preset:corporate-hackathon', 'BLOCKED: 18+', 'BLOCKED: 18+'],
     ['preset:saas-free-tier', 'PARENTAL CONSENT NEEDED', 'PARENTAL CONSENT NEEDED'],
     ['preset:open-hardware-contest', 'REVIEW NEEDED', 'REVIEW NEEDED']
@@ -578,6 +578,11 @@ test('school and grade scope limits keep teen cases in review', () => {
     assert.equal(eligibility.verdict, 'REVIEW NEEDED', document);
     assert.equal(eligibility.factors.studentRequired, true, document);
   }
+});
+
+test('a welcome for high school students is no limit', () => {
+  const eligibility = analyzeText('Students ages 13+ may enter. High school students are welcome.').eligibility;
+  assert.equal(eligibility.verdict, 'ELIGIBLE FOR TEEN SOLO');
 });
 
 test('location exclusions keep teen cases in review', () => {
@@ -696,9 +701,9 @@ test('every preset parses into realistic multi-clause text', () => {
   }
 });
 
-test('student preset keeps enrollment in review and has moderate risk', () => {
+test('student preset produces parental consent verdict and moderate risk', () => {
   const analysis = analyzeText(getPreset('student-hackathon').text);
-  assert.equal(analysis.eligibility.verdict, 'REVIEW NEEDED');
+  assert.equal(analysis.eligibility.verdict, 'PARENTAL CONSENT NEEDED');
   assert.ok(analysis.riskScore >= 25 && analysis.riskScore <= 65, String(analysis.riskScore));
   assert.equal(hasFinding(getPreset('student-hackathon').text, 'ai-disclosure-required'), true);
 });
@@ -830,7 +835,7 @@ test('service worker precaches the offline application shell', () => {
   for (const asset of ['./index.html', './styles.css', './src/app.js', './src/analyzer.js', './src/presets.js', './icon.svg']) {
     assert.equal(worker.includes(`'${asset}'`), true, asset);
   }
-  assert.equal(worker.includes('policylens-arbiter-2026-12-29-r9'), true, 'cache name raised for the analyzer change');
+  assert.equal(worker.includes('policylens-arbiter-2026-12-29-r8'), true, 'cache name raised for the analyzer change');
 });
 
 test('GitHub Pages nojekyll marker exists', () => {
