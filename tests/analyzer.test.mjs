@@ -496,6 +496,19 @@ test('mixed ages give review and the first reason names every age', () => {
   assert.match(eligibility.reasons[0], /sentences have to be read/);
 });
 
+test('contradictory age possibilities are named and never read as teen friendly', () => {
+  const contradicting = analyzeText('1. Entrants must be at least 13 years old.\n2. Entrants must be at least 18 years old.').eligibility;
+  assert.equal(contradicting.verdict, 'REVIEW NEEDED');
+  assert.match(contradicting.reasons[0], /contradict/i);
+  assert.match(contradicting.reasons[0], /13/);
+  assert.match(contradicting.reasons[0], /18/);
+
+  const teenFloors = analyzeText('Students ages 13+ may enter. Participants must be at least 16 years old.').eligibility;
+  assert.equal(teenFloors.verdict, 'CHECK AGE: 16+');
+  assert.ok(teenFloors.reasons.some((reason) => /contradict/i.test(reason)
+    && reason.includes('13') && reason.includes('16')));
+});
+
 test('ages on the same side of eighteen follow the strictest', () => {
   assert.equal(analyzeText('Students ages 13+ may enter. Participants must be at least 16 years old.').eligibility.verdict, 'CHECK AGE: 16+');
   assert.equal(analyzeText('Players must be 18 years of age or older. Members must be at least 21 years old.').eligibility.verdict, 'BLOCKED: 18+');
@@ -777,7 +790,7 @@ test('service worker precaches the offline application shell', () => {
   for (const asset of ['./index.html', './styles.css', './src/app.js', './src/analyzer.js', './src/presets.js', './icon.svg']) {
     assert.equal(worker.includes(`'${asset}'`), true, asset);
   }
-  assert.equal(worker.includes('policylens-arbiter-2026-12-27-r6'), true, 'cache name raised for the analyzer change');
+  assert.equal(worker.includes('policylens-arbiter-2026-12-29-r7'), true, 'cache name raised for the analyzer change');
 });
 
 test('GitHub Pages nojekyll marker exists', () => {
