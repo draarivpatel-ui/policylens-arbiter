@@ -840,7 +840,7 @@ export function determineEligibility(clauses, findings) {
   if (mixedAges) {
     verdict = 'REVIEW NEEDED';
     confidence = 'medium';
-    leadReason = `Ages ${ages.join(' and ')} were found. Some may be for a parent, a mentor, or a prize rather than for the entrant, so the sentences have to be read.`;
+    leadReason = `Ages ${ages.join(' and ')} were found. If they are meant for the same entrants, they may contradict each other. One may instead be for a parent, a mentor, or a prize rather than for the entrant, so the sentences have to be read.`;
   } else if (controllingAge !== null && controllingAge >= 18) {
     verdict = 'BLOCKED: 18+';
     confidence = 'high';
