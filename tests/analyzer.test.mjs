@@ -586,6 +586,7 @@ test('a welcome, a prize division and other exclusions are no limit of school or
   for (const sentence of [
     'High school students are welcome.',
     'Prize divisions: grades 9 through 10 and grades 11 through 12.',
+    'Awards: grades 9 through 12 are eligible for the grand prize.',
     'Entries from previous winners are not eligible.',
     'Submissions from teams that started before the event are excluded.'
   ]) {
