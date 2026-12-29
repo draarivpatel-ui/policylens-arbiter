@@ -308,7 +308,7 @@ const NEAR_ROWS = [
   ["Open to youth 13 to 18 years of age.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
   ["Open to students between 14 and 18 years of age.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
   ["Students aged 14 to 18 years of age may enter.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
-  ["Open to high school students 14–18 years of age.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
+  ["Open to high school students 14–18 years of age.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["Entrants must be between 13 and 18 years of age.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
   ["Open to teens from 13 through 18 years of age.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
   ["Participants must be between 13 years of age and 18 years of age.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
@@ -378,7 +378,7 @@ const NEAR_ROWS = [
   ["In the age of 24 hour news.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
   ["The museum is 100 years of age.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
   ["Our company, now 25 years of age, sponsors it.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
-  ["Grades 9 and up may enter.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
+  ["Grades 9 and up may enter.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
   ["Ages 13 and up.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
   ["You must be at least 13 years old.", ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["ELIGIBLE FOR TEEN SOLO", "ELIGIBLE FOR TEEN SOLO"], ["PARENTAL CONSENT NEEDED", "PARENTAL CONSENT NEEDED"]],
   ["The judges are all adults only in the sense that they are not students.", ["REVIEW NEEDED", "REVIEW NEEDED"], ["ELIGIBLE FOR TEEN SOLO", "REVIEW NEEDED"], ["PARENTAL CONSENT NEEDED", "REVIEW NEEDED"]],
@@ -401,6 +401,8 @@ const CONTRIVED_REVIEW_EXCEPTIONS = new Map([
 ]);
 
 const EXPECTED_NEAR_MOVES = [
+  "account: Open to high school students 14–18 years of age.",
+  "consent: Open to high school students 14–18 years of age.",
   "account: Participants must be between 13 years of age and 18 years of age.",
   "consent: Participants must be between 13 years of age and 18 years of age.",
   "account: The maximum age of 18 applies to all entrants.",
@@ -449,6 +451,8 @@ const EXPECTED_NEAR_MOVES = [
   "consent: Round 2 opens on the 18th.",
   "account: We expect an average age of 18.",
   "consent: We expect an average age of 18.",
+  "account: Grades 9 and up may enter.",
+  "consent: Grades 9 and up may enter.",
   "account: The judges are all adults only in the sense that they are not students.",
   "consent: The judges are all adults only in the sense that they are not students.",
   "account: The parent who signs must be over 18.",
@@ -507,7 +511,7 @@ test('near miss table keeps all but the listed reviews and the four examples sta
   const moves = checkRows(NEAR_ROWS, 'near');
   assert.deepEqual(moves, EXPECTED_NEAR_MOVES);
   const examples = [
-    ['student-hackathon', 'PARENTAL CONSENT NEEDED'],
+    ['student-hackathon', 'REVIEW NEEDED'],
     ['corporate-hackathon', 'BLOCKED: 18+'],
     ['saas-free-tier', 'PARENTAL CONSENT NEEDED'],
     ['open-hardware-contest', 'REVIEW NEEDED']

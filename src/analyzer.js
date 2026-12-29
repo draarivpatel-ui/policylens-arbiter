@@ -264,7 +264,7 @@ export const RULES = Object.freeze([
     'Geographic restriction',
     'This clause limits eligibility by country, state, province, or another location. Location can decide the entry even when age and skill requirements are met.',
     'Check the full eligible geography list and any exclusions before investing time. Save a copy of the exact language.',
-    [/\b(?:residents?|citizens?|nationals?)\s+of\b/i, /\b(?:open only|limited|restricted)\s+to\s+(?:legal\s+)?residents?\b/i, /\bvoid where prohibited\b/i, /\bnot open to residents?\b/i, /\b(?:eligible|participation)\s+(?:countries|jurisdictions|territories)\b/i]
+    [/\b(?:residents?|citizens?|nationals?)\s+of\b/i, /\b(?:open only|limited|restricted)\s+to\s+(?:legal\s+)?residents?\b/i, /\bvoid where prohibited\b/i, /\bexcept where prohibited\b/i, /\bnot open to residents?\b/i, /\b(?:entries|entrants|participants|submissions)\s+from\b[^.!?]{0,100}\b(?:not eligible|ineligible|excluded|prohibited)\b/i, /\b(?:eligible|participation)\s+(?:countries|jurisdictions|territories)\b/i]
   ),
   rule(
     'team-size-cap',
@@ -300,7 +300,7 @@ export const RULES = Object.freeze([
     'Student status requirement',
     'This clause ties eligibility to enrollment or student status.',
     'Check which school levels count and whether proof of enrollment must be uploaded.',
-    [/\bmust be\s+(?:a\s+)?(?:currently\s+)?enrolled\b/i, /\b(?:student|students)\s+(?:only|status)\b/i, /\bproof of enrollment\b/i, /\b(?:high school|college|university)\s+students?\s+(?:only|are eligible)\b/i]
+    [/\bmust be\s+(?:a\s+)?(?:currently\s+)?enrolled\b/i, /\bcurrently\s+enrolled\s+(?:in|at)\b/i, /\b(?:student|students)\s+(?:only|status)\b/i, /\bproof of enrollment\b/i, /\b(?:high school|middle school|college|university)\s+students?\s+(?:only|are eligible|are welcome|welcome|may enter)\b/i, /\bopen\s+(?:only\s+)?to\s+(?:high school|middle school|college|university)\s+students?\b/i, /\b(?:students?|participants?|entrants?)\s+in\s+grades?\s+\d{1,2}(?:\s*(?:through|to|-|and|or|,)\s*\d{1,2})*\b/i, /\bgrades?\s+\d{1,2}\s*(?:through|to|-)\s*\d{1,2}\b/i, /\bgrades?\s+\d{1,2}\s+and up\s+may\s+enter\b/i, /\bmust\s+(?:show|present|provide)\s+(?:a\s+)?(?:current\s+)?(?:school|student)\s+id\b/i]
   ),
   rule(
     'ip-assignment',
@@ -815,6 +815,7 @@ export function determineEligibility(clauses, findings) {
   const teamRequired = hasRule('team-required');
   const soloAllowed = hasRule('solo-allowed') || /\bsolo\b/i.test(text) && /(?:allowed|permitted|welcome|accepted)/i.test(text);
   const studentRequired = hasRule('student-status-required');
+  const youthSchoolWelcome = /\b(?:high school|middle school)\s+students?\s+(?:are\s+)?welcome\b|\bwelcomes?\s+(?:high school|middle school)\s+students?\b/i.test(text);
 
   const factors = {
     minimumAge,
@@ -894,6 +895,7 @@ export function determineEligibility(clauses, findings) {
       reasons.push('No explicit minimum age was found.');
     }
   }
+  if (controllingAge !== null && controllingAge >= 18 && youthSchoolWelcome) reasons.push('Welcome language for high school or middle school students appears beside an adult age gate. Those statements may conflict for students under 18, so read the exact eligibility sentences.');
   if (parentalConsent) reasons.push('Parent or guardian consent language is present.');
   if (geographicRestriction) reasons.push('Location limits are present and must be checked against the exact eligible geography.');
   if (teamRequired) reasons.push('The rules may require a team rather than a solo entry.');

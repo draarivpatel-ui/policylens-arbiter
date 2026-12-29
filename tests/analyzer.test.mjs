@@ -470,7 +470,7 @@ test('sample sentences never get a less careful verdict', () => {
     ['Participants must be at least 18 years old.', 'BLOCKED: 18+', 'BLOCKED: 18+'],
     ['Entrants must be at least 16 years old.', 'CHECK AGE: 16+', 'CHECK AGE: 16+'],
     ['Students ages 13+ may enter. Solo entries are allowed.', 'ELIGIBLE FOR TEEN SOLO', 'ELIGIBLE FOR TEEN SOLO'],
-    ['preset:student-hackathon', 'PARENTAL CONSENT NEEDED', 'PARENTAL CONSENT NEEDED'],
+    ['preset:student-hackathon', 'PARENTAL CONSENT NEEDED', 'REVIEW NEEDED'],
     ['preset:corporate-hackathon', 'BLOCKED: 18+', 'BLOCKED: 18+'],
     ['preset:saas-free-tier', 'PARENTAL CONSENT NEEDED', 'PARENTAL CONSENT NEEDED'],
     ['preset:open-hardware-contest', 'REVIEW NEEDED', 'REVIEW NEEDED']
@@ -552,6 +552,38 @@ test('enrollment language keeps an otherwise clear case in review', () => {
   assert.equal(analysis.eligibility.factors.studentRequired, true);
   assert.equal(analysis.eligibility.verdict, 'REVIEW NEEDED');
   assert.ok(analysis.eligibility.reasons.some((reason) => reason.includes('enrollment')));
+});
+
+test('school and grade scope limits keep teen cases in review', () => {
+  for (const document of [
+    'Students ages 13+ may enter. Only students in grades 11 and 12 are eligible.',
+    'Students ages 13+ may enter. Students in grades 9 through 12 are welcome.',
+    'Open to high school students. Entrants must be at least 13 years old.',
+    'Students ages 13+ may enter. Entrants must show a current school ID.'
+  ]) {
+    const eligibility = analyzeText(document).eligibility;
+    assert.equal(eligibility.verdict, 'REVIEW NEEDED', document);
+    assert.equal(eligibility.factors.studentRequired, true, document);
+  }
+});
+
+test('location exclusions keep teen cases in review', () => {
+  for (const document of [
+    'Students ages 13+ may enter. Entries from Quebec are not eligible.',
+    'Students ages 13+ may enter. Open worldwide except where prohibited.'
+  ]) {
+    const eligibility = analyzeText(document).eligibility;
+    assert.equal(eligibility.verdict, 'REVIEW NEEDED', document);
+    assert.equal(eligibility.factors.geographicRestriction, true, document);
+  }
+});
+
+test('adult age beside high school welcome names the conflict', () => {
+  const eligibility = analyzeText('High school students welcome. Entrants must be 18 or older.').eligibility;
+  assert.equal(eligibility.verdict, 'BLOCKED: 18+');
+  assert.ok(eligibility.reasons.some((reason) => /conflict/i.test(reason)
+    && /high school/i.test(reason)
+    && /under 18/i.test(reason)));
 });
 
 test('determineEligibility reports practical factors', () => {
@@ -651,9 +683,9 @@ test('every preset parses into realistic multi-clause text', () => {
   }
 });
 
-test('student preset produces parental consent verdict and moderate risk', () => {
+test('student preset keeps enrollment in review and has moderate risk', () => {
   const analysis = analyzeText(getPreset('student-hackathon').text);
-  assert.equal(analysis.eligibility.verdict, 'PARENTAL CONSENT NEEDED');
+  assert.equal(analysis.eligibility.verdict, 'REVIEW NEEDED');
   assert.ok(analysis.riskScore >= 25 && analysis.riskScore <= 65, String(analysis.riskScore));
   assert.equal(hasFinding(getPreset('student-hackathon').text, 'ai-disclosure-required'), true);
 });
@@ -785,7 +817,7 @@ test('service worker precaches the offline application shell', () => {
   for (const asset of ['./index.html', './styles.css', './src/app.js', './src/analyzer.js', './src/presets.js', './icon.svg']) {
     assert.equal(worker.includes(`'${asset}'`), true, asset);
   }
-  assert.equal(worker.includes('policylens-arbiter-2026-12-29-r7'), true, 'cache name raised for the analyzer change');
+  assert.equal(worker.includes('policylens-arbiter-2026-12-29-r8'), true, 'cache name raised for the analyzer change');
 });
 
 test('GitHub Pages nojekyll marker exists', () => {
