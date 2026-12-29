@@ -887,7 +887,7 @@ export function determineEligibility(clauses, findings) {
   if (leadReason) reasons.push(leadReason);
   if (!mixedAges) {
     if (ages.length >= 2) {
-      reasons.push(`Several ages were found: ${ages.join(' and ')}. The strictest one, ${controllingAge}, counts. If they are meant for the same entrants, they may contradict each other.`);
+      reasons.push(`Several ages were found: ${ages.join(' and ')}. The strictest one, ${controllingAge}, counts.`);
     } else if (minimumAge !== null) {
       reasons.push(`The clearest minimum age found is ${minimumAge}.`);
     } else {

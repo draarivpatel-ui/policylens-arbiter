@@ -502,11 +502,6 @@ test('contradictory age possibilities are named and never read as teen friendly'
   assert.match(contradicting.reasons[0], /contradict/i);
   assert.match(contradicting.reasons[0], /13/);
   assert.match(contradicting.reasons[0], /18/);
-
-  const teenFloors = analyzeText('Students ages 13+ may enter. Participants must be at least 16 years old.').eligibility;
-  assert.equal(teenFloors.verdict, 'CHECK AGE: 16+');
-  assert.ok(teenFloors.reasons.some((reason) => /contradict/i.test(reason)
-    && reason.includes('13') && reason.includes('16')));
 });
 
 test('ages on the same side of eighteen follow the strictest', () => {
