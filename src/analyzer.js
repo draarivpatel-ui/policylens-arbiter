@@ -280,7 +280,7 @@ export const RULES = Object.freeze([
     'Geographic restriction',
     'This clause limits eligibility by country, state, province, or another location. Location can decide the entry even when age and skill requirements are met.',
     'Check the full eligible geography list and any exclusions before investing time. Save a copy of the exact language.',
-    [/\b(?:residents?|citizens?|nationals?)\s+of\b/i, /\b(?:open only|limited|restricted)\s+to\s+(?:legal\s+)?residents?\b/i, /\bvoid where prohibited\b/i, /\bexcept where prohibited\b/i, /\bnot open to residents?\b/i, /\b(?:[Ee]ntries|[Ee]ntrants|[Pp]articipants|[Ss]ubmissions)\s+from\s+(?:the\s+)?[A-Z][^.!?]{0,100}\b(?:not eligible|ineligible|excluded|prohibited)\b/, /\b(?:eligible|participation)\s+(?:countries|jurisdictions|territories)\b/i]
+    [/\b(?:residents?|citizens?|nationals?)\s+of\b/i, /\b(?:open only|limited|restricted)\s+to\s+(?:legal\s+)?residents?\b/i, /\bvoid where prohibited\b/i, /\bexcept where prohibited\b/i, /\bnot open to residents?\b/i, /\b(?:[Ee]ntries|[Ee]ntrants|[Pp]articipants|[Ss]ubmissions)\s+from\s+(?:the\s+)?(?:(?:state|province|country|territory|city)\s+of\s+)?[A-Z][^.!?]{0,100}\b(?:not eligible|ineligible|excluded|prohibited)\b/, /\b(?:eligible|participation)\s+(?:countries|jurisdictions|territories)\b/i]
   ),
   rule(
     'team-size-cap',
@@ -316,7 +316,7 @@ export const RULES = Object.freeze([
     'Student status requirement',
     'This clause ties eligibility to enrollment or student status.',
     'Check which school levels count and whether proof of enrollment must be uploaded.',
-    [/\bmust be\s+(?:a\s+)?(?:currently\s+)?enrolled\b/i, /\b(?:student|students)\s+(?:only|status)\b/i, /\bproof of enrollment\b/i, /\b(?:high school|middle school|college|university)\s+students?\s+(?:only|are eligible)\b/i, /\bopen\s+(?:only\s+)?to\s+(?:high school|middle school|college|university)\s+students?\b/i, /\b(?:students?|participants?|entrants?)\s+in\s+grades?\s+\d{1,2}(?:\s*(?:through|to|-|and|or|,)\s*\d{1,2})*\b/i, /\b(?:open|limited|restricted)\s+(?:only\s+)?to\s+grades?\s+\d{1,2}\b/i, /\bgrades?\s+\d{1,2}\s+and up\s+may\s+enter\b/i, /\bmust\s+(?:show|present|provide)\s+(?:a\s+)?(?:current\s+)?(?:school|student)\s+id\b/i]
+    [/\bmust be\s+(?:a\s+)?(?:currently\s+)?enrolled\b/i, /\b(?:student|students)\s+(?:only|status)\b/i, /\bproof of enrollment\b/i, /\b(?:high school|middle school|college|university)\s+students?\s+(?:only|are eligible)\b/i, /\bopen\s+(?:only\s+)?to\s+(?:high school|middle school|college|university)\s+students?\b/i, /\b(?:students?|participants?|entrants?)\s+in\s+grades?\s+\d{1,2}(?:\s*(?:through|to|-|and|or|,)\s*\d{1,2})*\b/i, /\b(?:open|limited|restricted)\s+(?:only\s+)?to\s+grades?\s+\d{1,2}\b/i, /\bgrades?\s+\d{1,2}(?:\s*(?:through|to|-|and)\s*\d{1,2}|\s+and up)?\s+(?:only|may\s+enter|are\s+eligible)\b/i, /\bmust\s+(?:show|present|provide)\s+(?:a\s+)?(?:current\s+)?(?:school|student)\s+id\b/i]
   ),
   rule(
     'ip-assignment',

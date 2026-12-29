@@ -573,6 +573,7 @@ test('school and grade scope limits keep teen cases in review', () => {
     'Students ages 13+ may enter. Students in grades 9 through 12 are welcome.',
     'Open to high school students. Entrants must be at least 13 years old.',
     'Students ages 13+ may enter. The contest is open to grades 9 through 12.',
+    'Students ages 13+ may enter. Only grades 9 through 12 may enter.',
     'Students ages 13+ may enter. Entrants must show a current school ID.'
   ]) {
     const eligibility = analyzeText(document).eligibility;
@@ -595,6 +596,7 @@ test('a welcome, a prize division and other exclusions are no limit of school or
 test('location exclusions keep teen cases in review', () => {
   for (const document of [
     'Students ages 13+ may enter. Entries from Quebec are not eligible.',
+    'Students ages 13+ may enter. Entries from the state of Texas are not eligible.',
     'Students ages 13+ may enter. Open worldwide except where prohibited.'
   ]) {
     const eligibility = analyzeText(document).eligibility;
