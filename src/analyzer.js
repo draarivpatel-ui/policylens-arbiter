@@ -115,6 +115,17 @@ function splitLongParagraph(text) {
   return chunks;
 }
 
+function duplicateMarkerSuffix(value) {
+  let remaining = value;
+  let suffix = '';
+  while (remaining > 0) {
+    remaining -= 1;
+    suffix = String.fromCharCode(97 + (remaining % 26)) + suffix;
+    remaining = Math.floor(remaining / 26);
+  }
+  return suffix;
+}
+
 export function parseClauses(input) {
   const text = normalizeText(input);
   if (!text.trim()) return [];
@@ -165,6 +176,7 @@ export function parseClauses(input) {
   let generatedNumber = 0;
   let currentSection = '';
   const explicitNumbers = new Set(rawChunks.map((chunk) => chunk.marker).filter(Boolean));
+  const markerOccurrences = new Map();
 
   for (const chunk of rawChunks) {
     const pieces = chunk.marker ? [chunk.text] : splitLongParagraph(chunk.text);
@@ -176,7 +188,11 @@ export function parseClauses(input) {
       const heading = looksLikeHeading(clean);
       if (heading) currentSection = clean.replace(/:$/, '');
       let number = chunk.marker || '';
-      if (!chunk.marker && !heading) {
+      if (chunk.marker) {
+        const occurrence = (markerOccurrences.get(chunk.marker) || 0) + 1;
+        markerOccurrences.set(chunk.marker, occurrence);
+        if (occurrence > 1) number = `${chunk.marker}${duplicateMarkerSuffix(occurrence - 1)}`;
+      } else if (!heading) {
         do {
           generatedNumber += 1;
         } while (explicitNumbers.has(String(generatedNumber)));

@@ -125,6 +125,19 @@ test('findings cite distinct clause numbers for mixed numbered and unnumbered te
   assert.equal(new Set(cited).size, cited.length);
 });
 
+test('repeated explicit clause numbers are made unique for citations', () => {
+  const analysis = analyzeText('1. Entrants must be 18 years of age or older.\n1. Participants waive jury trial rights.');
+  assert.deepEqual(analysis.clauses.map((clause) => clause.number), ['1', '1a']);
+  const cited = analysis.findings.map((finding) => finding.clauseNumber);
+  assert.deepEqual(cited, ['1', '1a']);
+  assert.equal(new Set(cited).size, cited.length);
+});
+
+test('restarted section numbers are made unique for citations', () => {
+  const clauses = parseClauses('ELIGIBILITY\n1. Entrants must be 18 years of age or older.\n\nDISPUTES\n1. Participants waive jury trial rights.');
+  assert.deepEqual(clauses.map((clause) => clause.number), ['', '1', '', '1a']);
+});
+
 test('long unnumbered paragraphs split into sentence-sized clauses', () => {
   const text = `${'Alpha sentence. '.repeat(30)}${'Beta sentence. '.repeat(30)}`;
   const clauses = parseClauses(text);
@@ -817,7 +830,7 @@ test('service worker precaches the offline application shell', () => {
   for (const asset of ['./index.html', './styles.css', './src/app.js', './src/analyzer.js', './src/presets.js', './icon.svg']) {
     assert.equal(worker.includes(`'${asset}'`), true, asset);
   }
-  assert.equal(worker.includes('policylens-arbiter-2026-12-29-r8'), true, 'cache name raised for the analyzer change');
+  assert.equal(worker.includes('policylens-arbiter-2026-12-29-r9'), true, 'cache name raised for the analyzer change');
 });
 
 test('GitHub Pages nojekyll marker exists', () => {
