@@ -572,6 +572,7 @@ test('school and grade scope limits keep teen cases in review', () => {
     'Students ages 13+ may enter. Only students in grades 11 and 12 are eligible.',
     'Students ages 13+ may enter. Students in grades 9 through 12 are welcome.',
     'Open to high school students. Entrants must be at least 13 years old.',
+    'Students ages 13+ may enter. The contest is open to grades 9 through 12.',
     'Students ages 13+ may enter. Entrants must show a current school ID.'
   ]) {
     const eligibility = analyzeText(document).eligibility;
@@ -580,9 +581,15 @@ test('school and grade scope limits keep teen cases in review', () => {
   }
 });
 
-test('a welcome for high school students is no limit', () => {
-  const eligibility = analyzeText('Students ages 13+ may enter. High school students are welcome.').eligibility;
-  assert.equal(eligibility.verdict, 'ELIGIBLE FOR TEEN SOLO');
+test('a welcome, a prize division and other exclusions are no limit of school or place', () => {
+  for (const sentence of [
+    'High school students are welcome.',
+    'Prize divisions: grades 9 through 10 and grades 11 through 12.',
+    'Entries from previous winners are not eligible.',
+    'Submissions from teams that started before the event are excluded.'
+  ]) {
+    assert.equal(analyzeText(`Students ages 13+ may enter. ${sentence}`).eligibility.verdict, 'ELIGIBLE FOR TEEN SOLO', sentence);
+  }
 });
 
 test('location exclusions keep teen cases in review', () => {
