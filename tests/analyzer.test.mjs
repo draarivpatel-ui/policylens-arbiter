@@ -125,6 +125,19 @@ test('findings cite distinct clause numbers for mixed numbered and unnumbered te
   assert.equal(new Set(cited).size, cited.length);
 });
 
+test('repeated explicit clause numbers are made unique for citations', () => {
+  const analysis = analyzeText('1. Entrants must be 18 years of age or older.\n1. Participants waive jury trial rights.');
+  assert.deepEqual(analysis.clauses.map((clause) => clause.number), ['1', '1a']);
+  const cited = analysis.findings.map((finding) => finding.clauseNumber);
+  assert.deepEqual(cited, ['1', '1a']);
+  assert.equal(new Set(cited).size, cited.length);
+});
+
+test('restarted section numbers are made unique for citations', () => {
+  const clauses = parseClauses('ELIGIBILITY\n1. Entrants must be 18 years of age or older.\n\nDISPUTES\n1. Participants waive jury trial rights.');
+  assert.deepEqual(clauses.map((clause) => clause.number), ['', '1', '', '1a']);
+});
+
 test('long unnumbered paragraphs split into sentence-sized clauses', () => {
   const text = `${'Alpha sentence. '.repeat(30)}${'Beta sentence. '.repeat(30)}`;
   const clauses = parseClauses(text);
@@ -554,6 +567,53 @@ test('enrollment language keeps an otherwise clear case in review', () => {
   assert.ok(analysis.eligibility.reasons.some((reason) => reason.includes('enrollment')));
 });
 
+test('school and grade scope limits keep teen cases in review', () => {
+  for (const document of [
+    'Students ages 13+ may enter. Only students in grades 11 and 12 are eligible.',
+    'Students ages 13+ may enter. Students in grades 9 through 12 are welcome.',
+    'Open to high school students. Entrants must be at least 13 years old.',
+    'Students ages 13+ may enter. The contest is open to grades 9 through 12.',
+    'Students ages 13+ may enter. Only grades 9 through 12 may enter.',
+    'Students ages 13+ may enter. Entrants must show a current school ID.'
+  ]) {
+    const eligibility = analyzeText(document).eligibility;
+    assert.equal(eligibility.verdict, 'REVIEW NEEDED', document);
+    assert.equal(eligibility.factors.studentRequired, true, document);
+  }
+});
+
+test('a welcome, a prize division and other exclusions are no limit of school or place', () => {
+  for (const sentence of [
+    'High school students are welcome.',
+    'Prize divisions: grades 9 through 10 and grades 11 through 12.',
+    'Awards: grades 9 through 12 are eligible to win the grand prize.',
+    'Entries from previous winners are not eligible.',
+    'Submissions from teams that started before the event are excluded.'
+  ]) {
+    assert.equal(analyzeText(`Students ages 13+ may enter. ${sentence}`).eligibility.verdict, 'ELIGIBLE FOR TEEN SOLO', sentence);
+  }
+});
+
+test('location exclusions keep teen cases in review', () => {
+  for (const document of [
+    'Students ages 13+ may enter. Entries from Quebec are not eligible.',
+    'Students ages 13+ may enter. Entries from the state of Texas are not eligible.',
+    'Students ages 13+ may enter. Open worldwide except where prohibited.'
+  ]) {
+    const eligibility = analyzeText(document).eligibility;
+    assert.equal(eligibility.verdict, 'REVIEW NEEDED', document);
+    assert.equal(eligibility.factors.geographicRestriction, true, document);
+  }
+});
+
+test('adult age beside high school welcome names the conflict', () => {
+  const eligibility = analyzeText('High school students welcome. Entrants must be 18 or older.').eligibility;
+  assert.equal(eligibility.verdict, 'BLOCKED: 18+');
+  assert.ok(eligibility.reasons.some((reason) => /conflict/i.test(reason)
+    && /high school/i.test(reason)
+    && /under 18/i.test(reason)));
+});
+
 test('determineEligibility reports practical factors', () => {
   const analysis = analyzeText('1. Students ages 13+ may enter. Solo entries are allowed.');
   assert.equal(analysis.eligibility.factors.minimumAge, 13);
@@ -785,7 +845,7 @@ test('service worker precaches the offline application shell', () => {
   for (const asset of ['./index.html', './styles.css', './src/app.js', './src/analyzer.js', './src/presets.js', './icon.svg']) {
     assert.equal(worker.includes(`'${asset}'`), true, asset);
   }
-  assert.equal(worker.includes('policylens-arbiter-2026-12-29-r7'), true, 'cache name raised for the analyzer change');
+  assert.equal(worker.includes('policylens-arbiter-2026-12-29-r8'), true, 'cache name raised for the analyzer change');
 });
 
 test('GitHub Pages nojekyll marker exists', () => {
